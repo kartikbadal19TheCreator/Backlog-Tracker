@@ -2594,4 +2594,252 @@
       }
     }
   })();
-</script></footer></html>
+<!-- CHRONOS Motivation + Exam Countdown & Syllabus + Auto-Dashboard Reset -->
+<section id="chronos-tactical-suite" style="max-width: 760px; margin: 1.5rem auto 0; padding: 0 1rem; font-family: inherit;">
+  <!-- 1. Smooth Motivation Strip -->
+  <div id="chronos-motivation-card" style="background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 0.95rem 1.15rem; margin-bottom: 1.15rem; display: flex; align-items: center; justify-content: space-between; gap: 0.85rem; backdrop-filter: blur(10px);">
+    <div style="display: flex; align-items: center; gap: 0.7rem; min-width: 0;">
+      <span style="flex-shrink: 0; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #facc15; background: rgba(250, 204, 21, 0.12); border: 1px solid rgba(250, 204, 21, 0.28); padding: 0.25rem 0.55rem; border-radius: 999px;">
+        Signal
+      </span>
+      <p id="chronos-quote-text" style="margin: 0; font-size: 0.84rem; color: #e2e8f0; line-height: 1.45; transition: opacity 0.35s ease, transform 0.35s ease;">
+        Discipline beats mood every single time.
+      </p>
+    </div>
+    <button type="button" onclick="chronosNextQuote(true)" title="Next motivation line" style="flex-shrink: 0; background: rgba(255, 255, 255, 0.06); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 0.38rem 0.7rem; font-size: 0.72rem; font-weight: 600; cursor: pointer;">
+      Next Line
+    </button>
+  </div>
+
+  <!-- 2. Test / Exam Date + Syllabus + Days-Left Tracker -->
+  <div id="chronos-exam-vault" style="background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 1.25rem; backdrop-filter: blur(12px);">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.85rem;">
+      <div>
+        <div style="font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: #38bdf8; font-weight: 700;">
+          Exam &amp; Test Horizon
+        </div>
+        <div id="chronos-daily-pulse" style="font-size: 0.78rem; color: #94a3b8; margin-top: 0.2rem;">
+          Track upcoming test dates, syllabus scope, and remaining days.
+        </div>
+      </div>
+    </div>
+
+    <form id="chronos-exam-form" onsubmit="chronosAddExam(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.65rem; margin-bottom: 1rem;">
+      <input id="chronos-exam-title" type="text" required placeholder="Test / Exam name (e.g., Mock #4)" style="background: rgba(2, 6, 23, 0.65); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.8rem; outline: none;" />
+      <input id="chronos-exam-date" type="date" required style="background: rgba(2, 6, 23, 0.65); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.8rem; outline: none;" />
+      <input id="chronos-exam-syllabus" type="text" required placeholder="Syllabus (e.g., Rotational + Thermo)" style="background: rgba(2, 6, 23, 0.65); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 0.8rem; outline: none;" />
+      <button type="submit" style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(250, 204, 21, 0.18)); color: #f8fafc; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 10px; padding: 0.55rem 0.9rem; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
+        + Lock Exam
+      </button>
+    </form>
+
+    <div id="chronos-exam-list" style="display: grid; gap: 0.65rem;"></div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const EXAM_STORAGE_KEY = 'CHRONOS_EXAMS_V1';
+    const DAILY_SEEN_KEY = 'CHRONOS_DAILY_REMINDER_DATE';
+
+    // 1. Always return to main dashboard / login screen on tab or browser close
+    function chronosResetSessionOnExit() {
+      try {
+        localStorage.removeItem('ACTIVE_SESSION_KEY');
+        const keysToClear = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && /session|active_user|unlocked|current_workspace/i.test(k)) {
+            keysToClear.push(k);
+          }
+        }
+        keysToClear.forEach((k) => localStorage.removeItem(k));
+        sessionStorage.clear();
+      } catch (_) {}
+    }
+
+    window.addEventListener('pagehide', chronosResetSessionOnExit);
+    window.addEventListener('beforeunload', chronosResetSessionOnExit);
+
+    // 2. Smooth rotating motivation lines
+    const quotes = [
+      'Small daily execution compounds faster than last-minute cramming.',
+      'Your future rank is built in the quiet hours when nobody is watching.',
+      'Clear the backlog one block at a time—momentum follows motion.',
+      'Stay calm, trust your revision loop, and finish what you started.',
+      'Consistency turns heavy syllabus into checkmarks.'
+    ];
+    let quoteIndex = 0;
+    const quoteEl = document.getElementById('chronos-quote-text');
+
+    window.chronosNextQuote = function (manual) {
+      if (!quoteEl) return;
+      quoteEl.style.opacity = '0';
+      quoteEl.style.transform = 'translateY(4px)';
+      setTimeout(() => {
+        quoteIndex = (quoteIndex + 1) % quotes.length;
+        quoteEl.textContent = quotes[quoteIndex];
+        quoteEl.style.opacity = '1';
+        quoteEl.style.transform = 'translateY(0)';
+      }, 220);
+    };
+
+    setInterval(() => window.chronosNextQuote(false), 9000);
+
+    // 3. Test / Exam Countdown + Syllabus + Daily Reminder
+    function getExams() {
+      try {
+        const raw = localStorage.getItem(EXAM_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveExams(list) {
+      localStorage.setItem(EXAM_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function calcDaysLeft(dateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      if (isNaN(target.getTime())) return 0;
+      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    }
+
+    function updateDailyPulse(exams) {
+      const pulseEl = document.getElementById('chronos-daily-pulse');
+      if (!pulseEl) return;
+
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const isFirstToday = localStorage.getItem(DAILY_SEEN_KEY) !== todayKey;
+      if (isFirstToday) {
+        localStorage.setItem(DAILY_SEEN_KEY, todayKey);
+      }
+
+      const upcoming = exams
+        .map((ex) => ({ ...ex, daysLeft: calcDaysLeft(ex.date) }))
+        .filter((ex) => ex.daysLeft >= 0)
+        .sort((a, b) => a.daysLeft - b.daysLeft);
+
+      if (!upcoming.length) {
+        pulseEl.textContent = 'No upcoming test dates locked yet. Add one below to start your countdown.';
+        return;
+      }
+
+      const next = upcoming[0];
+      const prefix = isFirstToday ? 'Daily Check-In • ' : 'Next Up • ';
+      const dayLabel =
+        next.daysLeft === 0
+          ? 'TODAY is exam day!'
+          : next.daysLeft === 1
+          ? '1 day left'
+          : `${next.daysLeft} days left`;
+
+      pulseEl.innerHTML = `<span style="color:#facc15;font-weight:600;">${escapeHTML(prefix)}</span><strong style="color:#f8fafc;">${escapeHTML(next.title)}</strong> — <span style="color:#38bdf8;font-weight:600;">${escapeHTML(dayLabel)}</span>`;
+    }
+
+    function renderExams() {
+      const listEl = document.getElementById('chronos-exam-list');
+      if (!listEl) return;
+
+      const exams = getExams().sort((a, b) => a.date.localeCompare(b.date));
+      updateDailyPulse(exams);
+
+      if (!exams.length) {
+        listEl.innerHTML = `<div style="font-size:0.78rem;color:#64748b;padding:0.5rem 0.25rem;">No tests or exams added yet.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = exams
+        .map((ex) => {
+          const days = calcDaysLeft(ex.date);
+          let badgeText = `${days}d left`;
+          let badgeColor = '#38bdf8';
+          let badgeBg = 'rgba(56, 189, 248, 0.14)';
+
+          if (days < 0) {
+            badgeText = 'Completed';
+            badgeColor = '#94a3b8';
+            badgeBg = 'rgba(148, 163, 184, 0.14)';
+          } else if (days === 0) {
+            badgeText = 'Today';
+            badgeColor = '#facc15';
+            badgeBg = 'rgba(250, 204, 21, 0.18)';
+          } else if (days <= 7) {
+            badgeText = `${days}d left`;
+            badgeColor = '#fb7185';
+            badgeBg = 'rgba(251, 113, 133, 0.16)';
+          }
+
+          return `
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;background:rgba(2, 6, 23, 0.55);border:1px solid rgba(255, 255, 255, 0.07);border-radius:12px;padding:0.75rem 0.9rem;">
+              <div style="min-width:190px;flex:1;">
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                  <span style="font-size:0.86rem;font-weight:700;color:#f8fafc;">${escapeHTML(ex.title)}</span>
+                  <span style="font-size:0.72rem;color:#94a3b8;">${escapeHTML(ex.date)}</span>
+                </div>
+                <div style="font-size:0.76rem;color:#cbd5e1;margin-top:0.25rem;">
+                  <span style="color:#64748b;">Syllabus:</span> ${escapeHTML(ex.syllabus)}
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.55rem;">
+                <span style="background:${badgeBg};color:${badgeColor};font-size:0.72rem;font-weight:700;padding:0.28rem 0.65rem;border-radius:999px;">
+                  ${escapeHTML(badgeText)}
+                </span>
+                <button type="button" onclick="chronosDeleteExam('${escapeHTML(ex.id)}')" title="Remove" style="background:transparent;color:#94a3b8;border:1px solid rgba(255,255,255,0.1);border-radius:7px;padding:0.25rem 0.55rem;font-size:0.72rem;cursor:pointer;">
+                  ✕
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    window.chronosAddExam = function (e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('chronos-exam-title');
+      const dateInput = document.getElementById('chronos-exam-date');
+      const syllabusInput = document.getElementById('chronos-exam-syllabus');
+
+      const title = titleInput.value.trim();
+      const date = dateInput.value;
+      const syllabus = syllabusInput.value.trim();
+      if (!title || !date || !syllabus) return;
+
+      const list = getExams();
+      list.push({
+        id: 'exam_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        date,
+        syllabus
+      });
+      saveExams(list);
+
+      titleInput.value = '';
+      syllabusInput.value = '';
+      renderExams();
+    };
+
+    window.chronosDeleteExam = function (id) {
+      const updated = getExams().filter((ex) => ex.id !== id);
+      saveExams(updated);
+      renderExams();
+    };
+
+    renderExams();
+  })();
+</script></script></footer></html>
