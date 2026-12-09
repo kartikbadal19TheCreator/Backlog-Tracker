@@ -1,0 +1,2447 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>CHRONOS // APEX — Tactical Backlog & Execution OS</title>
+
+  <!-- Fonts: Space Grotesk (Display), Plus Jakarta Sans (Body), JetBrains Mono (Telemetry) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#07080B',
+            panel: '#0E1117',
+            card: '#141923',
+            cyanApex: '#00F0FF',
+            emeraldApex: '#10B981',
+            amberApex: '#F59E0B',
+            crimsonApex: '#F43F5E',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #07080B;
+      color: #F1F5F9;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      width: 100%;
+      min-height: 100dvh;
+    }
+
+    /* Subtle tactical grid backdrop */
+    .tactical-grid {
+      background-image:
+        linear-gradient(to right, rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].apex-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #1E2533;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].apex-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #00F0FF;
+      border: 2px solid #07080B;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].apex-slider::-webkit-slider-thumb:active {
+      transform: scale(1.2);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #07080B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1E293B;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.92); }
+    }
+    .pulse-dot {
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake-error {
+      animation: shakeX 0.32s ease-in-out;
+    }
+
+    /* Hide scrollbar for horizontal filter pills on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="tactical-grid selection:bg-cyanApex/25 selection:text-cyanApex">
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION ENGINE                                             -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: OPERATOR VAULT GATEWAY (MULTI-USER 4-DIGIT PIN LOGIN)         -->
+  <!-- ===================================================================== -->
+  <section id="auth-view" class="min-h-dvh w-full flex flex-col items-center justify-center px-4 py-8 relative">
+    <!-- Top Status Bar on Auth Screen -->
+    <div class="w-full max-w-md flex items-center justify-between mb-6">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-cyanApex/10 border border-cyanApex/35 flex items-center justify-center text-cyanApex shadow-[0_0_20px_rgba(0,240,255,0.15)]">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="font-display font-bold text-base tracking-tight text-white leading-none">
+            CHRONOS <span class="text-cyanApex font-mono text-xs">// APEX</span>
+          </div>
+          <div class="text-[11px] text-slate-400 font-mono mt-0.5">ISOLATED OPERATOR VAULTS</div>
+        </div>
+      </div>
+
+      <button type="button" onclick="openSyncModal()" class="min-h-[40px] px-3 py-2 rounded-xl bg-panel hover:bg-card border border-white/10 text-xs font-medium text-cyanApex flex items-center gap-1.5 transition">
+        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+        <span>Import Sync</span>
+      </button>
+    </div>
+
+    <!-- Main Auth Card -->
+    <div class="w-full max-w-md bg-panel/95 backdrop-blur-xl border border-white/10 rounded-2xl p-5 sm:p-7 shadow-2xl">
+      <!-- Mode Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-obsidian border border-white/10 mb-5">
+        <button type="button" id="btn-mode-login" onclick="switchAuthMode('login')" class="min-h-[40px] rounded-lg text-xs font-semibold bg-cyanApex/15 text-cyanApex border border-cyanApex/30 transition">
+          Operator Unlock
+        </button>
+        <button type="button" id="btn-mode-register" onclick="switchAuthMode('register')" class="min-h-[40px] rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+          + New Operator
+        </button>
+      </div>
+
+      <!-- PANEL A: UNLOCK EXISTING OPERATOR -->
+      <div id="panel-login" class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Select Operator Profile</label>
+            <span id="operator-capacity-badge" class="text-[10px] font-mono text-slate-500">2 / 50 SLOTS</span>
+          </div>
+          <div id="operator-roster" class="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <div>
+          <label for="login-operator-input" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Operator ID</label>
+          <input id="login-operator-input" type="text" autocomplete="off" placeholder="Select above or type ID (e.g., Kartik, Dev)"
+            class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/10 focus:border-cyanApex text-sm text-white placeholder-slate-500 outline-none transition" />
+        </div>
+
+        <!-- PIN Status & First-Time Setup Notice -->
+        <div id="pin-status-banner" class="p-3 rounded-xl bg-obsidian border border-white/10 text-center">
+          <div id="pin-prompt-label" class="text-xs font-medium text-slate-300">Enter 4-Digit Security PIN</div>
+          <div id="pin-dots-row" class="flex items-center justify-center gap-4 my-3">
+            <span id="dot-0" class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 transition-all"></span>
+            <span id="dot-1" class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 transition-all"></span>
+            <span id="dot-2" class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 transition-all"></span>
+            <span id="dot-3" class="w-3.5 h-3.5 rounded-full border-2 border-slate-600 transition-all"></span>
+          </div>
+          <div id="pin-subhint" class="text-[11px] font-mono text-slate-500">Strict zero-cross-visibility encryption</div>
+        </div>
+
+        <!-- Tactile Numeric Keypad -->
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="tapPinDigit('1')" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 font-mono text-lg font-bold text-white transition">1</button>
+          <button type="button" onclick="tapPinDigit('2')" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 font-mono text-lg font-bold text-white transition">2</button>
+          <button type="button" onclick="tapPinDigit('3')" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 font-mono text-lg font-bold text-white transition">3</button>
+          <button type="button" onclick="tapPinDigit('4')" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 font-mono text-lg font-bold text-white transition">4</button>
+          <button type="button" onclick="tapPinDigit('5')" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 font-mono text-lg font-bold text-white transition">5</button>
+          <button type="button" onclick="tapPinDigit('6')" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 font-mono text-lg font-bold text-white transition">6</button>
+          <button type="button" onclick="tapPinDigit('7')" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 font-mono text-lg font-bold text-white transition">7</button>
+          <button type="button" onclick="tapPinDigit('8')" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 font-mono text-lg font-bold text-white transition">8</button>
+          <button type="button" onclick="tapPinDigit('9')" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 font-mono text-lg font-bold text-white transition">9</button>
+          <button type="button" onclick="clearPinDigits()" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-crimsonApex/15 border border-white/10 font-mono text-xs font-semibold text-slate-400 hover:text-crimsonApex transition">CLR</button>
+          <button type="button" onclick="tapPinDigit('0')" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 font-mono text-lg font-bold text-white transition">0</button>
+          <button type="button" onclick="backspacePinDigit()" aria-label="Backspace" class="min-h-[48px] rounded-xl bg-obsidian hover:bg-card active:scale-95 border border-white/10 flex items-center justify-center text-slate-300 transition">
+            <i data-lucide="delete" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <button type="button" onclick="submitOperatorUnlock()" class="w-full min-h-[48px] rounded-xl bg-cyanApex hover:bg-cyanApex/90 text-obsidian font-display font-bold text-sm tracking-wide shadow-[0_0_24px_rgba(0,240,255,0.25)] transition">
+          UNLOCK PRIVATE VAULT
+        </button>
+      </div>
+
+      <!-- PANEL B: REGISTER NEW OPERATOR (UP TO 50 USERS) -->
+      <form id="panel-register" onsubmit="handleCreateOperator(event)" class="hidden space-y-4">
+        <div class="p-3 rounded-xl bg-emeraldApex/10 border border-emeraldApex/25 text-xs text-emerald-300 leading-relaxed">
+          Create an isolated vault for any teammate (up to 50 operators). Your tasks and API keys stay 100% private behind your 4-digit PIN.
+        </div>
+
+        <div>
+          <label for="reg-name-input" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Operator Name / ID</label>
+          <input id="reg-name-input" type="text" maxlength="24" required placeholder="e.g., Aarav, Riya, Kabir"
+            class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/10 focus:border-emeraldApex text-sm text-white placeholder-slate-500 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="reg-pin-input" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">4-Digit PIN</label>
+            <input id="reg-pin-input" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••"
+              class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/10 focus:border-emeraldApex font-mono text-center text-base tracking-[0.4em] text-white placeholder-slate-600 outline-none" />
+          </div>
+          <div>
+            <label for="reg-pin-confirm" class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Confirm PIN</label>
+            <input id="reg-pin-confirm" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required placeholder="••••"
+              class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/10 focus:border-emeraldApex font-mono text-center text-base tracking-[0.4em] text-white placeholder-slate-600 outline-none" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full min-h-[48px] rounded-xl bg-emeraldApex hover:bg-emeraldApex/90 text-obsidian font-display font-bold text-sm tracking-wide transition">
+          INITIALIZE ISOLATED VAULT
+        </button>
+      </form>
+    </div>
+
+    <p class="mt-5 text-[11px] font-mono text-slate-500 text-center max-w-sm">
+      SHA-256 PIN VERIFICATION • AES-GCM KEY VAULT • ZERO SERVER TRACKING
+    </p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: MAIN EXECUTION WORKSPACE (UNLOCKED OPERATOR DASHBOARD)        -->
+  <!-- ===================================================================== -->
+  <div id="workspace-view" class="hidden min-h-dvh w-full flex-col pb-24 sm:pb-10">
+
+    <!-- STICKY TOP COMMAND HEADER -->
+    <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-xl border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <!-- Brand + Active Operator Badge -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-cyanApex/10 border border-cyanApex/35 flex items-center justify-center text-cyanApex shrink-0">
+            <i data-lucide="cpu" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-display font-bold text-sm sm:text-base text-white tracking-tight truncate">CHRONOS</span>
+              <span id="header-operator-name" class="px-2 py-0.5 rounded-md bg-cyanApex/15 border border-cyanApex/30 font-mono text-[11px] font-semibold text-cyanApex truncate">
+                OPERATOR
+              </span>
+            </div>
+            <!-- Live Persistence Status Pill -->
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="vault-indicator-dot" class="w-2 h-2 rounded-full bg-emeraldApex pulse-dot shrink-0"></span>
+              <span id="vault-indicator-text" class="font-mono text-[10px] text-emeraldApex tracking-wide truncate">
+                VAULT SYNCED • LOCAL
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Header Action Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Pomodoro Toggle -->
+          <button type="button" onclick="togglePomodoroDrawer()" title="Pomodoro Tactical Timer"
+            class="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-panel hover:bg-card border border-white/10 text-amberApex flex items-center gap-1.5 transition">
+            <i data-lucide="timer" class="w-4 h-4"></i>
+            <span id="header-pomo-clock" class="font-mono text-xs font-semibold tabular-nums">25:00</span>
+          </button>
+
+          <!-- Gemini AI Tactical Advisor -->
+          <button type="button" onclick="openAiDrawer()" title="Private Gemini AI Advisor"
+            class="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-cyanApex/10 hover:bg-cyanApex/20 border border-cyanApex/30 text-cyanApex flex items-center gap-1.5 transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span class="hidden md:inline text-xs font-semibold">AI Advisor</span>
+          </button>
+
+          <!-- Cross-Device Magic Sync -->
+          <button type="button" onclick="openSyncModal()" title="Cross-Device Magic Sync Link"
+            class="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-panel hover:bg-card border border-white/10 text-slate-200 flex items-center gap-1.5 transition">
+            <i data-lucide="share-2" class="w-4 h-4 text-emeraldApex"></i>
+            <span class="hidden lg:inline text-xs font-medium">Device Sync</span>
+          </button>
+
+          <!-- Vault Settings & PWA Install -->
+          <button type="button" onclick="openSettingsModal()" title="Vault Security & Install App"
+            class="min-h-[40px] w-10 rounded-xl bg-panel hover:bg-card border border-white/10 text-slate-300 flex items-center justify-center transition">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Lock Vault / Sign Out -->
+          <button type="button" onclick="lockOperatorVault()" title="Lock Vault & Sign Out"
+            class="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-crimsonApex/10 hover:bg-crimsonApex/20 border border-crimsonApex/30 text-crimsonApex flex items-center gap-1.5 transition">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+            <span class="hidden sm:inline text-xs font-semibold">Lock</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-5 space-y-5">
+
+      <!-- =================================================================== -->
+      <!-- TELEMETRY OVERVIEW PANEL (REAL-TIME PROGRESS + RADIAL RING)         -->
+      <!-- =================================================================== -->
+      <section class="bg-panel border border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+
+          <!-- Left: Radial SVG Progress + Motivation Telemetry -->
+          <div class="flex items-center gap-4 sm:gap-5">
+            <div class="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" stroke="#18202F" stroke-width="9" fill="none" />
+                <circle id="telemetry-ring" cx="50" cy="50" r="42" stroke="#00F0FF" stroke-width="9"
+                  stroke-linecap="round" fill="none" stroke-dasharray="263.89" stroke-dashoffset="263.89"
+                  class="transition-all duration-500 ease-out" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="telemetry-pct-big" class="font-mono font-bold text-lg sm:text-xl text-white tabular-nums">0.0%</span>
+                <span class="font-mono text-[9px] uppercase tracking-widest text-cyanApex">CLEARED</span>
+              </div>
+            </div>
+
+            <div class="min-w-0">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyanApex/10 border border-cyanApex/25 text-cyanApex font-mono text-[10px] uppercase tracking-wider mb-1.5">
+                <i data-lucide="activity" class="w-3 h-3"></i>
+                <span>REAL-TIME EXECUTION TELEMETRY</span>
+              </div>
+              <h1 id="motivation-headline" class="font-display font-bold text-lg sm:text-2xl text-white leading-snug">
+                Lock In & Eliminate Your Backlog.
+              </h1>
+              <p id="motivation-subtext" class="text-xs sm:text-sm text-slate-400 mt-1">
+                Every completed chapter shifts your momentum curve upward.
+              </p>
+            </div>
+          </div>
+
+          <!-- Right: 4-Metric Tactical Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 shrink-0">
+            <div class="p-3 rounded-xl bg-obsidian border border-white/10">
+              <div class="text-[10px] font-mono uppercase text-slate-400">Total Units</div>
+              <div id="stat-total-units" class="font-mono font-bold text-lg sm:text-xl text-white tabular-nums mt-0.5">0</div>
+              <div id="stat-total-tasks" class="text-[11px] text-slate-500 font-mono">0 tasks</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-obsidian border border-emeraldApex/25">
+              <div class="text-[10px] font-mono uppercase text-emeraldApex">Covered</div>
+              <div id="stat-covered-units" class="font-mono font-bold text-lg sm:text-xl text-emeraldApex tabular-nums mt-0.5">0</div>
+              <div id="stat-completed-tasks" class="text-[11px] text-emerald-500/70 font-mono">0 cleared</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-obsidian border border-crimsonApex/25">
+              <div class="text-[10px] font-mono uppercase text-crimsonApex">Remaining</div>
+              <div id="stat-remaining-units" class="font-mono font-bold text-lg sm:text-xl text-crimsonApex tabular-nums mt-0.5">0</div>
+              <div id="stat-critical-count" class="text-[11px] text-rose-400/70 font-mono">0 critical</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-obsidian border border-amberApex/25">
+              <div class="text-[10px] font-mono uppercase text-amberApex">Focus & Streak</div>
+              <div class="font-mono font-bold text-lg sm:text-xl text-amberApex tabular-nums mt-0.5">
+                <span id="stat-focus-mins">0</span><span class="text-xs">m</span>
+              </div>
+              <div class="text-[11px] text-amber-400/80 font-mono">
+                <span id="stat-streak-days">1</span>d streak
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Segmented Linear Progress Bar -->
+        <div class="mt-5">
+          <div class="w-full h-2.5 rounded-full bg-obsidian border border-white/10 overflow-hidden">
+            <div id="telemetry-linear-bar" class="h-full bg-gradient-to-r from-cyanApex via-sky-400 to-emeraldApex rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- COLLAPSIBLE POMODORO TACTICAL FOCUS ENGINE                          -->
+      <!-- =================================================================== -->
+      <section id="pomodoro-panel" class="hidden bg-panel border border-amberApex/30 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-amberApex/15 border border-amberApex/35 flex items-center justify-center text-amberApex shrink-0">
+              <i data-lucide="flame" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-base text-white">Tactical Focus Engine</span>
+                <span id="pomo-phase-badge" class="px-2 py-0.5 rounded-md bg-amberApex/15 text-amberApex font-mono text-[10px] uppercase">25M DEEP WORK</span>
+              </div>
+              <div class="mt-1 flex items-center gap-2">
+                <label for="pomo-linked-task" class="text-xs text-slate-400">Target:</label>
+                <select id="pomo-linked-task" class="bg-obsidian border border-white/10 rounded-lg px-2.5 py-1 text-xs text-slate-200 max-w-[220px] sm:max-w-xs outline-none">
+                  <option value="">General Focus Session</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timer Display & Controls -->
+          <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="setPomodoroPreset(25, '25M DEEP WORK')" class="min-h-[36px] px-2.5 rounded-lg bg-obsidian hover:bg-card border border-white/10 font-mono text-xs text-slate-300">25m</button>
+              <button type="button" onclick="setPomodoroPreset(50, '50M MARATHON')" class="min-h-[36px] px-2.5 rounded-lg bg-obsidian hover:bg-card border border-white/10 font-mono text-xs text-slate-300">50m</button>
+              <button type="button" onclick="setPomodoroPreset(5, '5M RECOVERY')" class="min-h-[36px] px-2.5 rounded-lg bg-obsidian hover:bg-card border border-white/10 font-mono text-xs text-slate-300">5m</button>
+            </div>
+
+            <div id="pomo-main-display" class="font-mono font-bold text-3xl sm:text-4xl text-white tabular-nums px-2">
+              25:00
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" id="pomo-start-btn" onclick="togglePomodoroRun()" class="min-h-[42px] px-4 rounded-xl bg-amberApex hover:bg-amberApex/90 text-obsidian font-display font-bold text-xs tracking-wide transition">
+                START
+              </button>
+              <button type="button" onclick="resetPomodoroTimer()" class="min-h-[42px] px-3 rounded-xl bg-obsidian hover:bg-card border border-white/10 text-slate-300 text-xs font-mono">
+                RESET
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- QUICK ADD BAR + SEARCH & FILTER COMMAND CONTROLS                    -->
+      <!-- =================================================================== -->
+      <section class="space-y-3">
+        <!-- Quick Add Form -->
+        <form onsubmit="handleQuickCreateBacklog(event)" class="bg-panel border border-white/10 rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row gap-2.5">
+          <div class="flex-1 flex items-center gap-2.5 bg-obsidian border border-white/10 focus-within:border-cyanApex rounded-xl px-3.5 min-h-[44px]">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-cyanApex shrink-0"></i>
+            <input id="quick-add-title" type="text" required placeholder="Add backlog topic / chapter (e.g., Rotational Dynamics Lectures 1-10)..."
+              class="w-full bg-transparent text-sm text-white placeholder-slate-500 outline-none" />
+          </div>
+
+          <div class="grid grid-cols-3 sm:flex items-center gap-2">
+            <input id="quick-add-category" type="text" list="category-suggestions" placeholder="Subject" value="Physics"
+              class="min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/10 text-xs font-medium text-slate-200 placeholder-slate-500 outline-none w-full sm:w-32" />
+            <datalist id="category-suggestions">
+              <option value="Physics"></option>
+              <option value="Chemistry"></option>
+              <option value="Maths"></option>
+              <option value="Biology"></option>
+              <option value="Coding"></option>
+              <option value="Revision"></option>
+            </datalist>
+
+            <select id="quick-add-priority" aria-label="Priority"
+              class="min-h-[44px] px-2.5 rounded-xl bg-obsidian border border-white/10 text-xs font-mono text-slate-200 outline-none w-full sm:w-32">
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH" selected>HIGH</option>
+              <option value="STANDARD">STANDARD</option>
+            </select>
+
+            <div class="flex items-center bg-obsidian border border-white/10 rounded-xl px-2.5 min-h-[44px] w-full sm:w-28" title="Total Units / Lectures / Chapters">
+              <input id="quick-add-units" type="number" min="1" max="500" value="10"
+                class="w-full bg-transparent font-mono text-xs text-white text-center outline-none" />
+              <span class="text-[10px] font-mono text-slate-500 ml-1">UNITS</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="submit" class="flex-1 lg:flex-none min-h-[44px] px-5 rounded-xl bg-cyanApex hover:bg-cyanApex/90 text-obsidian font-display font-bold text-xs tracking-wide transition">
+              ADD TARGET
+            </button>
+            <button type="button" onclick="openBacklogEditorModal()" title="Detailed Backlog Modal"
+              class="min-h-[44px] px-3.5 rounded-xl bg-obsidian hover:bg-card border border-white/10 text-slate-300 text-xs font-medium flex items-center gap-1.5 transition">
+              <i data-lucide="sliders" class="w-4 h-4 text-cyanApex"></i>
+              <span class="hidden sm:inline">Detailed</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Tabs + Search + Filters -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <!-- Status Tabs -->
+          <div class="flex items-center gap-1.5 bg-panel p-1 rounded-xl border border-white/10 self-start">
+            <button type="button" id="tab-view-active" onclick="setActiveTabView('active')"
+              class="min-h-[38px] px-3.5 rounded-lg text-xs font-semibold bg-cyanApex/15 text-cyanApex border border-cyanApex/30 transition">
+              ACTIVE BACKLOG (<span id="count-tab-active">0</span>)
+            </button>
+            <button type="button" id="tab-view-completed" onclick="setActiveTabView('completed')"
+              class="min-h-[38px] px-3.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              CLEARED (<span id="count-tab-completed">0</span>)
+            </button>
+            <button type="button" id="tab-view-all" onclick="setActiveTabView('all')"
+              class="min-h-[38px] px-3.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              ALL (<span id="count-tab-all">0</span>)
+            </button>
+          </div>
+
+          <!-- Search + Priority + Sort -->
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div class="flex items-center gap-2 bg-panel border border-white/10 rounded-xl px-3 min-h-[40px] flex-1 sm:w-56">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+              <input id="search-backlog-input" type="text" oninput="renderBacklogList()" placeholder="Search backlogs..."
+                class="w-full bg-transparent text-xs text-white placeholder-slate-500 outline-none" />
+            </div>
+
+            <select id="filter-priority-select" onchange="renderBacklogList()"
+              class="min-h-[40px] px-3 rounded-xl bg-panel border border-white/10 text-xs font-mono text-slate-300 outline-none">
+              <option value="ALL">PRIORITY: ALL</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="STANDARD">STANDARD</option>
+            </select>
+
+            <select id="sort-backlog-select" onchange="renderBacklogList()"
+              class="min-h-[40px] px-3 rounded-xl bg-panel border border-white/10 text-xs font-mono text-slate-300 outline-none">
+              <option value="priority">SORT: PRIORITY</option>
+              <option value="progress">SORT: PROGRESS %</option>
+              <option value="deadline">SORT: DEADLINE</option>
+              <option value="newest">SORT: NEWEST</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dynamic Category Pills -->
+        <div id="category-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- BACKLOG CARDS FEED                                                  -->
+      <!-- =================================================================== -->
+      <section id="backlog-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></section>
+    </main>
+
+    <!-- MOBILE BOTTOM DOCK (QUICK ACCESS ON PHONES) -->
+    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-obsidian/95 backdrop-blur-xl border-t border-white/10 px-3 py-2 flex items-center justify-around">
+      <button type="button" onclick="openBacklogEditorModal()" class="flex flex-col items-center gap-1 text-cyanApex min-w-[60px]">
+        <i data-lucide="plus-square" class="w-5 h-5"></i>
+        <span class="text-[10px] font-mono">NEW</span>
+      </button>
+      <button type="button" onclick="togglePomodoroDrawer()" class="flex flex-col items-center gap-1 text-amberApex min-w-[60px]">
+        <i data-lucide="timer" class="w-5 h-5"></i>
+        <span class="text-[10px] font-mono">FOCUS</span>
+      </button>
+      <button type="button" onclick="openAiDrawer()" class="flex flex-col items-center gap-1 text-sky-400 min-w-[60px]">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+        <span class="text-[10px] font-mono">AI PLAN</span>
+      </button>
+      <button type="button" onclick="openSyncModal()" class="flex flex-col items-center gap-1 text-emeraldApex min-w-[60px]">
+        <i data-lucide="share-2" class="w-5 h-5"></i>
+        <span class="text-[10px] font-mono">SYNC</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: DETAILED BACKLOG EDITOR & SUB-CHECKLIST BUILDER              -->
+  <!-- ===================================================================== -->
+  <div id="backlog-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-panel border border-white/15 rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <h2 id="editor-modal-heading" class="font-display font-bold text-base sm:text-lg text-white">Configure Backlog Target</h2>
+        <button type="button" onclick="closeModal('backlog-editor-modal')" class="p-2 rounded-xl bg-obsidian text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveDetailedBacklog(event)" class="mt-4 space-y-4">
+        <input type="hidden" id="editor-task-id" />
+
+        <div>
+          <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">Topic / Chapter Title</label>
+          <input id="editor-title" type="text" required placeholder="e.g., Electrostatics Complete Module + PYQs"
+            class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/10 focus:border-cyanApex text-sm text-white outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">Subject / Category</label>
+            <input id="editor-category" type="text" list="category-suggestions" required value="Physics"
+              class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/10 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">Priority Level</label>
+            <select id="editor-priority" class="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/10 font-mono text-xs text-white outline-none">
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="STANDARD">STANDARD</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">Total Units</label>
+            <input id="editor-total-units" type="number" min="1" max="500" value="10" required
+              class="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/10 font-mono text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">Covered Units</label>
+            <input id="editor-covered-units" type="number" min="0" max="500" value="0" required
+              class="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/10 font-mono text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">Deadline</label>
+            <input id="editor-deadline" type="date"
+              class="w-full min-h-[44px] px-2.5 rounded-xl bg-obsidian border border-white/10 font-mono text-xs text-white outline-none" />
+          </div>
+        </div>
+
+        <!-- Sub-checklist items -->
+        <div>
+          <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">Sub-Checkpoints (One per line, optional)</label>
+          <textarea id="editor-subtasks" rows="3" placeholder="Watch Lecture 1-4&#10;Solve NCERT & Coaching Sheet&#10;Attempt 20 PYQs"
+            class="w-full p-3 rounded-xl bg-obsidian border border-white/10 focus:border-cyanApex text-xs text-white placeholder-slate-500 outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1">Tactical Notes</label>
+          <textarea id="editor-notes" rows="2" placeholder="Key formulas, weak areas, or resource links..."
+            class="w-full p-3 rounded-xl bg-obsidian border border-white/10 focus:border-cyanApex text-xs text-white placeholder-slate-500 outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('backlog-editor-modal')" class="min-h-[44px] px-4 rounded-xl bg-obsidian text-slate-300 text-xs font-semibold">
+            Cancel
+          </button>
+          <button type="submit" class="min-h-[44px] px-5 rounded-xl bg-cyanApex text-obsidian font-display font-bold text-xs tracking-wide">
+            SAVE TARGET
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: ZERO-SERVER CROSS-DEVICE SYNC (MAGIC LINK & SYNC TOKEN)      -->
+  <!-- ===================================================================== -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-panel border border-white/15 rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div class="flex items-center gap-2">
+          <i data-lucide="share-2" class="w-4 h-4 text-emeraldApex"></i>
+          <h2 class="font-display font-bold text-base text-white">Cross-Device Magic Sync</h2>
+        </div>
+        <button type="button" onclick="closeModal('sync-modal')" class="p-2 rounded-xl bg-obsidian text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Transfer your private vault between <strong>Mobile ↔ Laptop ↔ Friend's Phone</strong> with zero external database. Your data stays protected by your <strong>4-digit PIN</strong>, and your Gemini API key is never included in sync packets.
+      </p>
+
+      <!-- Export Block (Visible when an operator is unlocked) -->
+      <div id="sync-export-block" class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-3">
+        <div class="text-[11px] font-mono uppercase tracking-wider text-cyanApex">1. Send Your Vault to Another Device</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" onclick="copyMagicSyncLink()" class="min-h-[44px] px-3 rounded-xl bg-cyanApex hover:bg-cyanApex/90 text-obsidian font-display font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="link" class="w-4 h-4"></i>
+            <span>Copy Magic Sync Link</span>
+          </button>
+          <button type="button" onclick="copyCompactSyncToken()" class="min-h-[44px] px-3 rounded-xl bg-card hover:bg-white/10 border border-white/10 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-4 h-4 text-cyanApex"></i>
+            <span>Copy Sync Token</span>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          Tip: Send the <strong>Magic Sync Link</strong> to yourself on WhatsApp or Telegram. Opening it on any device automatically loads your profile and asks for your 4-digit PIN.
+        </p>
+      </div>
+
+      <!-- Import Block (Works on Auth screen or inside Workspace) -->
+      <div class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-2.5">
+        <div class="text-[11px] font-mono uppercase tracking-wider text-emeraldApex">2. Paste Magic Link or Sync Token Here</div>
+        <textarea id="sync-import-textarea" rows="3" placeholder="Paste https://...#sync=... or compact sync token here..."
+          class="w-full p-3 rounded-xl bg-panel border border-white/10 focus:border-emeraldApex font-mono text-xs text-white placeholder-slate-500 outline-none"></textarea>
+        <button type="button" onclick="handleImportSyncString()" class="w-full min-h-[44px] rounded-xl bg-emeraldApex hover:bg-emeraldApex/90 text-obsidian font-display font-bold text-xs tracking-wide flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="download-cloud" class="w-4 h-4"></i>
+          <span>IMPORT & HYDRATE PROFILE</span>
+        </button>
+      </div>
+
+      <!-- Optional JSON File Backup/Restore -->
+      <div id="sync-json-block" class="p-3.5 rounded-xl bg-obsidian border border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] font-mono text-slate-400">OFFLINE SNAPSHOT FILE</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="downloadJsonBackup()" class="min-h-[36px] px-3 rounded-lg bg-card border border-white/10 text-xs text-slate-200 hover:text-white">
+            Export JSON
+          </button>
+          <label class="min-h-[36px] px-3 rounded-lg bg-card border border-white/10 text-xs text-slate-200 hover:text-white flex items-center cursor-pointer">
+            <span>Restore JSON</span>
+            <input type="file" accept=".json" onchange="handleRestoreJsonBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: VAULT SECURITY SETTINGS & ANDROID PWA INSTALL GUIDE          -->
+  <!-- ===================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-panel border border-white/15 rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield" class="w-4 h-4 text-cyanApex"></i>
+          <h2 class="font-display font-bold text-base text-white">Vault Security & App Install</h2>
+        </div>
+        <button type="button" onclick="closeModal('settings-modal')" class="p-2 rounded-xl bg-obsidian text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Change 4-Digit PIN -->
+      <div class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-2.5">
+        <div class="text-[11px] font-mono uppercase tracking-wider text-cyanApex">Update 4-Digit Security PIN</div>
+        <p class="text-xs text-slate-400">Changing your PIN automatically re-encrypts your stored Gemini API key under the new PIN.</p>
+        <div class="flex items-center gap-2">
+          <input id="settings-new-pin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="New 4-digit PIN"
+            class="flex-1 min-h-[44px] px-3.5 rounded-xl bg-panel border border-white/10 font-mono text-sm text-white outline-none" />
+          <button type="button" onclick="handleChangeOperatorPin()" class="min-h-[44px] px-4 rounded-xl bg-cyanApex text-obsidian font-display font-bold text-xs">
+            UPDATE PIN
+          </button>
+        </div>
+      </div>
+
+      <!-- Install as Android / Desktop App (No Play Store) -->
+      <div class="p-4 rounded-xl bg-obsidian border border-emeraldApex/25 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-emeraldApex">Install as Standalone Android App</span>
+          <span class="px-2 py-0.5 rounded bg-emeraldApex/15 font-mono text-[10px] text-emeraldApex">PWA READY</span>
+        </div>
+        <ol class="text-xs text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+          <li>Open this live website in <strong>Google Chrome</strong> on Android.</li>
+          <li>Tap the <strong>3 dots (⋮)</strong> menu in the top-right corner.</li>
+          <li>Tap <strong>"Add to Home screen"</strong> → <strong>"Install app"</strong>.</li>
+        </ol>
+        <button type="button" id="btn-trigger-pwa-install" onclick="triggerNativePwaInstall()" class="hidden w-full min-h-[44px] rounded-xl bg-emeraldApex text-obsidian font-display font-bold text-xs mt-2">
+          INSTALL APP NOW
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SLIDE-OVER DRAWER: HARDWARE-ENCRYPTED GEMINI AI TACTICAL ADVISOR      -->
+  <!-- ===================================================================== -->
+  <div id="ai-drawer-backdrop" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm justify-end">
+    <aside class="w-full max-w-md bg-panel border-l border-white/15 h-full flex flex-col shadow-2xl">
+      <!-- Drawer Header -->
+      <div class="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-cyanApex/15 border border-cyanApex/35 flex items-center justify-center text-cyanApex">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="font-display font-bold text-sm sm:text-base text-white">Gemini Tactical Advisor</h2>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="ai-vault-badge" class="font-mono text-[10px] text-amberApex">KEY NOT CONFIGURED</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" onclick="closeAiDrawer()" class="p-2 rounded-xl bg-obsidian text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- API Key Vault Section -->
+      <div class="p-4 bg-obsidian border-b border-white/10 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">AES-256-GCM Encrypted Personal Key</span>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] text-cyanApex hover:underline font-mono">
+            Get Free Key ↗
+          </a>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="ai-key-input" type="password" autocomplete="new-password" placeholder="Paste personal Gemini API key..."
+            class="flex-1 min-h-[40px] px-3 rounded-xl bg-panel border border-white/10 focus:border-cyanApex font-mono text-xs text-white placeholder-slate-500 outline-none" />
+          <button type="button" onclick="handleSaveEncryptedGeminiKey()" class="min-h-[40px] px-3.5 rounded-xl bg-cyanApex text-obsidian font-display font-bold text-xs shrink-0">
+            Lock Key
+          </button>
+          <button type="button" onclick="handleWipeGeminiKey()" title="Delete Key" class="min-h-[40px] px-2.5 rounded-xl bg-crimsonApex/15 border border-crimsonApex/30 text-crimsonApex text-xs font-semibold shrink-0">
+            Wipe
+          </button>
+        </div>
+        <p class="text-[10px] text-slate-500 leading-normal">
+          Encrypted locally using PBKDF2 + AES-GCM derived from your 4-digit PIN. Never exposed in plain text and never shared in sync links.
+        </p>
+      </div>
+
+      <!-- Quick Tactical Strategy Buttons -->
+      <div class="p-4 border-b border-white/10 grid grid-cols-2 gap-2">
+        <button type="button" onclick="runAiBacklogStrategy('attack')" class="min-h-[40px] px-3 rounded-xl bg-obsidian hover:bg-card border border-white/10 text-left text-xs font-medium text-cyanApex flex items-center gap-2 transition">
+          <i data-lucide="crosshair" class="w-3.5 h-3.5 shrink-0"></i>
+          <span>Today's Attack Plan</span>
+        </button>
+        <button type="button" onclick="runAiBacklogStrategy('roast')" class="min-h-[40px] px-3 rounded-xl bg-obsidian hover:bg-card border border-white/10 text-left text-xs font-medium text-amberApex flex items-center gap-2 transition">
+          <i data-lucide="zap" class="w-3.5 h-3.5 shrink-0"></i>
+          <span>Brutal Reality Check</span>
+        </button>
+      </div>
+
+      <!-- AI Output Feed -->
+      <div id="ai-chat-output" class="flex-1 p-4 overflow-y-auto text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-wrap font-sans">
+        Configure your personal Gemini API key above, then tap <strong>Today's Attack Plan</strong> or ask a custom tactical question below.
+      </div>
+
+      <!-- Custom Prompt Input -->
+      <form onsubmit="handleCustomAiPrompt(event)" class="p-3.5 border-t border-white/10 bg-obsidian flex items-center gap-2">
+        <input id="ai-custom-prompt" type="text" placeholder="Ask Gemini about your backlog strategy..."
+          class="flex-1 min-h-[42px] px-3.5 rounded-xl bg-panel border border-white/10 focus:border-cyanApex text-xs text-white placeholder-slate-500 outline-none" />
+        <button type="submit" id="ai-send-btn" class="min-h-[42px] px-4 rounded-xl bg-cyanApex text-obsidian font-display font-bold text-xs">
+          SEND
+        </button>
+      </form>
+    </aside>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT ENGINE: CRYPTO, VAULT ISOLATION, SYNC, POMODORO & GEMINI   -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & RUNTIME STATE
+    // =========================================================================
+    const ROSTER_STORAGE_KEY = "chronos_apex_roster_v1";
+    const ACTIVE_SESSION_KEY = "chronos_apex_session_v1";
+    const MAX_OPERATORS = 50;
+
+    let activeOperator = null; // { id, name, pin }
+    let pinBuffer = "";
+    let currentTabView = "active"; // 'active' | 'completed' | 'all'
+    let selectedCategoryFilter = "ALL";
+    let deferredInstallPrompt = null;
+
+    // Pomodoro Engine State
+    let pomoTotalSeconds = 25 * 60;
+    let pomoRemainingSeconds = 25 * 60;
+    let pomoPhaseTitle = "25M DEEP WORK";
+    let pomoTimerHandle = null;
+    let isPomoRunning = false;
+
+    // =========================================================================
+    // 2. WEB CRYPTO API: SHA-256 PIN HASHING & AES-256-GCM KEY ENCRYPTION
+    // =========================================================================
+    async function computePinHash(pin, operatorId) {
+      const encoder = new TextEncoder();
+      const payload = encoder.encode(`CHRONOS_APEX::${operatorId.toLowerCase()}::${pin}`);
+      const digest = await crypto.subtle.digest("SHA-256", payload);
+      return Array.from(new Uint8Array(digest))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    async function deriveEncryptionKey(pin, operatorId) {
+      const encoder = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey(
+        "raw",
+        encoder.encode(`${pin}:${operatorId.toLowerCase()}`),
+        { name: "PBKDF2" },
+        false,
+        ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: encoder.encode("CHRONOS_APEX_AES_GCM_SALT_2026"),
+          iterations: 100000,
+          hash: "SHA-256"
+        },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptWithOperatorPin(plainText, pin, operatorId) {
+      const cryptoKey = await deriveEncryptionKey(pin, operatorId);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encoded = new TextEncoder().encode(plainText);
+      const cipherBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, encoded);
+      const merged = new Uint8Array(iv.length + cipherBuffer.byteLength);
+      merged.set(iv, 0);
+      merged.set(new Uint8Array(cipherBuffer), iv.length);
+      let binary = "";
+      for (let i = 0; i < merged.length; i++) binary += String.fromCharCode(merged[i]);
+      return btoa(binary);
+    }
+
+    async function decryptWithOperatorPin(cipherBase64, pin, operatorId) {
+      try {
+        const binary = atob(cipherBase64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const iv = bytes.slice(0, 12);
+        const cipherBytes = bytes.slice(12);
+        const cryptoKey = await deriveEncryptionKey(pin, operatorId);
+        const plainBuffer = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, cipherBytes);
+        return new TextDecoder().decode(plainBuffer);
+      } catch {
+        return null;
+      }
+    }
+
+    // =========================================================================
+    // 3. ISOLATED VAULT STORAGE ENGINE (KARTIK, DEV & UP TO 50 OPERATORS)
+    // =========================================================================
+    function getTodayDateString() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    function createDefaultVault(operatorId) {
+      const today = getTodayDateString();
+      const plusDays = (n) => new Date(Date.now() + n * 86400000).toISOString().split("T")[0];
+
+      if (operatorId === "kartik") {
+        return {
+          focusMinutes: 50,
+          streakDays: 1,
+          lastActiveDate: today,
+          updatedAt: Date.now(),
+          items: [
+            {
+              id: "kt_1",
+              title: "Rotational Dynamics — Moment of Inertia & Rolling Motion",
+              category: "Physics",
+              priority: "CRITICAL",
+              totalUnits: 10,
+              coveredUnits: 4,
+              completed: false,
+              deadline: plusDays(3),
+              subtasks: [
+                { text: "Complete Lectures 1–5 notes", done: true },
+                { text: "Solve HCV Objective & Exercises", done: false },
+                { text: "Last 5 Years PYQ Drill", done: false }
+              ],
+              notes: "Focus on angular momentum conservation problems.",
+              createdAt: Date.now() - 200000
+            },
+            {
+              id: "kt_2",
+              title: "Aldehydes, Ketones & Carboxylic Acids Mechanisms",
+              category: "Chemistry",
+              priority: "HIGH",
+              totalUnits: 8,
+              coveredUnits: 2,
+              completed: false,
+              deadline: plusDays(5),
+              subtasks: [
+                { text: "Aldol & Cannizzaro reaction sheet", done: true },
+                { text: "NCERT back exercise conversion problems", done: false }
+              ],
+              notes: "Revise reagent summary card daily.",
+              createdAt: Date.now() - 100000
+            }
+          ]
+        };
+      }
+
+      if (operatorId === "dev") {
+        return {
+          focusMinutes: 75,
+          streakDays: 1,
+          lastActiveDate: today,
+          updatedAt: Date.now(),
+          items: [
+            {
+              id: "dv_1",
+              title: "Definite Integration — King's Property & Area Under Curves",
+              category: "Maths",
+              priority: "CRITICAL",
+              totalUnits: 12,
+              coveredUnits: 7,
+              completed: false,
+              deadline: plusDays(2),
+              subtasks: [
+                { text: "Master Leibniz rule & reduction formulas", done: true },
+                { text: "40 timed JEE Main PYQs", done: false }
+              ],
+              notes: "Avoid silly limit substitution mistakes.",
+              createdAt: Date.now() - 200000
+            },
+            {
+              id: "dv_2",
+              title: "Electrochemistry — Nernst Equation & Conductance",
+              category: "Chemistry",
+              priority: "STANDARD",
+              totalUnits: 6,
+              coveredUnits: 6,
+              completed: true,
+              deadline: today,
+              subtasks: [
+                { text: "Nernst numericals", done: true },
+                { text: "Kohlrausch law problems", done: true }
+              ],
+              notes: "Cleared and verified.",
+              createdAt: Date.now() - 300000
+            }
+          ]
+        };
+      }
+
+      return {
+        focusMinutes: 0,
+        streakDays: 1,
+        lastActiveDate: today,
+        updatedAt: Date.now(),
+        items: []
+      };
+    }
+
+    function getRoster() {
+      const raw = localStorage.getItem(ROSTER_STORAGE_KEY);
+      if (!raw) {
+        // Seed Kartik & Dev with pinHash: null so each sets their own personal 4-digit PIN on first unlock!
+        const initialRoster = {
+          kartik: { id: "kartik", name: "Kartik", pinHash: null },
+          dev: { id: "dev", name: "Dev", pinHash: null }
+        };
+        localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(initialRoster));
+        localStorage.setItem("chronos_vault_kartik", JSON.stringify(createDefaultVault("kartik")));
+        localStorage.setItem("chronos_vault_dev", JSON.stringify(createDefaultVault("dev")));
+        return initialRoster;
+      }
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return {};
+      }
+    }
+
+    function saveRoster(roster) {
+      localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(roster));
+    }
+
+    function getVaultStorageKey(operatorId) {
+      return `chronos_vault_${operatorId.toLowerCase().trim()}`;
+    }
+
+    function loadOperatorVault(operatorId) {
+      const key = getVaultStorageKey(operatorId);
+      const raw = localStorage.getItem(key);
+      let vault;
+      if (!raw) {
+        vault = createDefaultVault(operatorId);
+        localStorage.setItem(key, JSON.stringify(vault));
+      } else {
+        try {
+          vault = JSON.parse(raw);
+        } catch {
+          vault = createDefaultVault(operatorId);
+        }
+      }
+
+      // Daily streak progression check
+      const today = getTodayDateString();
+      if (vault.lastActiveDate !== today) {
+        const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+        vault.streakDays = vault.lastActiveDate === yesterday ? (vault.streakDays || 1) + 1 : 1;
+        vault.lastActiveDate = today;
+        localStorage.setItem(key, JSON.stringify(vault));
+      }
+
+      if (!Array.isArray(vault.items)) vault.items = [];
+      return vault;
+    }
+
+    function persistOperatorVault(operatorId, vault) {
+      vault.updatedAt = Date.now();
+      localStorage.setItem(getVaultStorageKey(operatorId), JSON.stringify(vault));
+      flashVaultSaveIndicator();
+    }
+
+    let saveIndicatorTimeout = null;
+    function flashVaultSaveIndicator() {
+      const dot = document.getElementById("vault-indicator-dot");
+      const text = document.getElementById("vault-indicator-text");
+      if (!dot || !text) return;
+
+      dot.className = "w-2 h-2 rounded-full bg-cyanApex pulse-dot shrink-0";
+      text.className = "font-mono text-[10px] text-cyanApex tracking-wide truncate";
+      text.textContent = "SAVING TO VAULT...";
+
+      clearTimeout(saveIndicatorTimeout);
+      saveIndicatorTimeout = setTimeout(() => {
+        dot.className = "w-2 h-2 rounded-full bg-emeraldApex pulse-dot shrink-0";
+        text.className = "font-mono text-[10px] text-emeraldApex tracking-wide truncate";
+        text.textContent = "VAULT SYNCED • LOCAL";
+      }, 320);
+    }
+
+    // =========================================================================
+    // 4. OPERATOR AUTHENTICATION & 4-DIGIT PIN KEYPAD LOGIC
+    // =========================================================================
+    function switchAuthMode(mode) {
+      const loginPanel = document.getElementById("panel-login");
+      const regPanel = document.getElementById("panel-register");
+      const loginBtn = document.getElementById("btn-mode-login");
+      const regBtn = document.getElementById("btn-mode-register");
+
+      if (mode === "login") {
+        loginPanel.classList.remove("hidden");
+        regPanel.classList.add("hidden");
+        loginBtn.className = "min-h-[40px] rounded-lg text-xs font-semibold bg-cyanApex/15 text-cyanApex border border-cyanApex/30 transition";
+        regBtn.className = "min-h-[40px] rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+      } else {
+        loginPanel.classList.add("hidden");
+        regPanel.classList.remove("hidden");
+        regBtn.className = "min-h-[40px] rounded-lg text-xs font-semibold bg-emeraldApex/15 text-emeraldApex border border-emeraldApex/30 transition";
+        loginBtn.className = "min-h-[40px] rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+      }
+    }
+
+    function renderOperatorRoster() {
+      const roster = getRoster();
+      const ids = Object.keys(roster);
+      const container = document.getElementById("operator-roster");
+      const capBadge = document.getElementById("operator-capacity-badge");
+
+      capBadge.textContent = `${ids.length} / ${MAX_OPERATORS} SLOTS`;
+      container.innerHTML = "";
+
+      ids.forEach(id => {
+        const op = roster[id];
+        const isUnclaimed = !op.pinHash;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => selectOperatorFromRoster(op.id);
+        btn.className = "min-h-[46px] p-2.5 rounded-xl bg-obsidian hover:bg-card border border-white/10 hover:border-cyanApex/45 flex items-center gap-2.5 text-left transition";
+        btn.innerHTML = `
+          <div class="w-7 h-7 rounded-lg bg-cyanApex/15 border border-cyanApex/30 text-cyanApex font-display font-bold text-xs flex items-center justify-center shrink-0">
+            ${escapeHtml(op.name.charAt(0).toUpperCase())}
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${escapeHtml(op.name)}</div>
+            <div class="text-[10px] font-mono ${isUnclaimed ? "text-amberApex" : "text-slate-500"} truncate">
+              ${isUnclaimed ? "SET NEW PIN" : "PIN PROTECTED"}
+            </div>
+          </div>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function selectOperatorFromRoster(operatorId) {
+      const roster = getRoster();
+      const op = roster[operatorId];
+      if (!op) return;
+      document.getElementById("login-operator-input").value = op.name;
+      clearPinDigits();
+      updatePinPromptForOperator(op);
+    }
+
+    function updatePinPromptForOperator(op) {
+      const label = document.getElementById("pin-prompt-label");
+      const hint = document.getElementById("pin-subhint");
+      if (op && !op.pinHash) {
+        label.textContent = `Create Your 4-Digit PIN (${op.name})`;
+        label.className = "text-xs font-semibold text-amberApex";
+        hint.textContent = "First-time activation: choose a private 4-digit PIN";
+      } else {
+        label.textContent = "Enter 4-Digit Security PIN";
+        label.className = "text-xs font-medium text-slate-300";
+        hint.textContent = "Strict zero-cross-visibility encryption";
+      }
+    }
+
+    document.getElementById("login-operator-input").addEventListener("input", (e) => {
+      const val = e.target.value.trim().toLowerCase();
+      const roster = getRoster();
+      updatePinPromptForOperator(roster[val] || null);
+    });
+
+    function syncPinDotsUI() {
+      for (let i = 0; i < 4; i++) {
+        const dot = document.getElementById(`dot-${i}`);
+        if (i < pinBuffer.length) {
+          dot.className = "w-3.5 h-3.5 rounded-full bg-cyanApex border-2 border-cyanApex shadow-[0_0_12px_#00F0FF] scale-110 transition-all";
+        } else {
+          dot.className = "w-3.5 h-3.5 rounded-full border-2 border-slate-600 transition-all";
+        }
+      }
+    }
+
+    function tapPinDigit(digit) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += digit;
+      syncPinDotsUI();
+      if (pinBuffer.length === 4) {
+        setTimeout(() => submitOperatorUnlock(), 130);
+      }
+    }
+
+    function backspacePinDigit() {
+      pinBuffer = pinBuffer.slice(0, -1);
+      syncPinDotsUI();
+    }
+
+    function clearPinDigits() {
+      pinBuffer = "";
+      syncPinDotsUI();
+    }
+
+    // Physical keyboard support on Auth screen
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("auth-view").classList.contains("hidden")) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (/^[0-9]$/.test(e.key)) {
+        tapPinDigit(e.key);
+      } else if (e.key === "Backspace") {
+        backspacePinDigit();
+      } else if (e.key === "Enter") {
+        submitOperatorUnlock();
+      }
+    });
+
+    async function submitOperatorUnlock() {
+      const rawName = document.getElementById("login-operator-input").value.trim();
+      if (!rawName) {
+        showToast("Select or enter your Operator ID first.", "error");
+        return;
+      }
+      if (pinBuffer.length !== 4) {
+        showToast("Enter a 4-digit security PIN.", "error");
+        return;
+      }
+
+      const operatorId = rawName.toLowerCase();
+      const roster = getRoster();
+      const op = roster[operatorId];
+
+      if (!op) {
+        triggerPinShake();
+        showToast(`Operator "${rawName}" not found. Register in '+ New Operator'.`, "error");
+        return;
+      }
+
+      const pinCandidate = pinBuffer;
+      const hashed = await computePinHash(pinCandidate, operatorId);
+
+      // First-time PIN claim for pre-seeded profiles (Kartik / Dev)
+      if (!op.pinHash) {
+        op.pinHash = hashed;
+        roster[operatorId] = op;
+        saveRoster(roster);
+        enterWorkspace(operatorId, op.name, pinCandidate);
+        showToast(`PIN locked in! Welcome to your vault, ${op.name}.`, "success");
+        return;
+      }
+
+      if (op.pinHash !== hashed) {
+        triggerPinShake();
+        showToast("Access Denied: Incorrect 4-Digit PIN.", "error");
+        return;
+      }
+
+      enterWorkspace(operatorId, op.name, pinCandidate);
+      showToast(`Vault unlocked for ${op.name}.`, "success");
+    }
+
+    function triggerPinShake() {
+      const banner = document.getElementById("pin-status-banner");
+      banner.classList.remove("shake-error");
+      void banner.offsetWidth;
+      banner.classList.add("shake-error");
+      clearPinDigits();
+    }
+
+    async function handleCreateOperator(e) {
+      e.preventDefault();
+      const name = document.getElementById("reg-name-input").value.trim();
+      const pin1 = document.getElementById("reg-pin-input").value.trim();
+      const pin2 = document.getElementById("reg-pin-confirm").value.trim();
+
+      if (name.length < 2) {
+        showToast("Operator name must be at least 2 characters.", "error");
+        return;
+      }
+      if (!/^\d{4}$/.test(pin1)) {
+        showToast("PIN must be exactly 4 numeric digits.", "error");
+        return;
+      }
+      if (pin1 !== pin2) {
+        showToast("Confirmation PIN does not match.", "error");
+        return;
+      }
+
+      const operatorId = name.toLowerCase();
+      const roster = getRoster();
+      if (Object.keys(roster).length >= MAX_OPERATORS) {
+        showToast(`Maximum capacity (${MAX_OPERATORS} operators) reached.`, "error");
+        return;
+      }
+      if (roster[operatorId]) {
+        showToast("Operator ID already exists. Unlock it in Operator Unlock.", "error");
+        return;
+      }
+
+      const pinHash = await computePinHash(pin1, operatorId);
+      roster[operatorId] = { id: operatorId, name, pinHash };
+      saveRoster(roster);
+
+      const vault = createDefaultVault(operatorId);
+      persistOperatorVault(operatorId, vault);
+
+      document.getElementById("reg-name-input").value = "";
+      document.getElementById("reg-pin-input").value = "";
+      document.getElementById("reg-pin-confirm").value = "";
+
+      renderOperatorRoster();
+      enterWorkspace(operatorId, name, pin1);
+      showToast(`Isolated vault created for ${name}!`, "success");
+    }
+
+    function enterWorkspace(operatorId, operatorName, rawPin) {
+      activeOperator = { id: operatorId, name: operatorName, pin: rawPin };
+      // Persist active session so page reload never kicks user out
+      localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(activeOperator));
+
+      document.getElementById("auth-view").classList.add("hidden");
+      document.getElementById("workspace-view").classList.remove("hidden");
+      document.getElementById("workspace-view").classList.add("flex");
+      document.getElementById("header-operator-name").textContent = operatorName.toUpperCase();
+
+      clearPinDigits();
+      refreshAiKeyStatusBadge();
+      renderEntireWorkspace();
+    }
+
+    function lockOperatorVault() {
+      activeOperator = null;
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+      if (isPomoRunning) togglePomodoroRun();
+
+      // Scrub sensitive DOM state
+      document.getElementById("ai-key-input").value = "";
+      document.getElementById("ai-chat-output").textContent = "Vault locked.";
+
+      document.getElementById("workspace-view").classList.add("hidden");
+      document.getElementById("workspace-view").classList.remove("flex");
+      document.getElementById("auth-view").classList.remove("hidden");
+
+      renderOperatorRoster();
+      showToast("Vault locked securely.", "info");
+    }
+
+    async function handleChangeOperatorPin() {
+      if (!activeOperator) return;
+      const newPin = document.getElementById("settings-new-pin").value.trim();
+      if (!/^\d{4}$/.test(newPin)) {
+        showToast("Enter a valid 4-digit numeric PIN.", "error");
+        return;
+      }
+
+      // Re-encrypt existing Gemini API key under the new PIN
+      const currentKey = await getDecryptedOperatorGeminiKey();
+      const roster = getRoster();
+      roster[activeOperator.id].pinHash = await computePinHash(newPin, activeOperator.id);
+      saveRoster(roster);
+
+      activeOperator.pin = newPin;
+      localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(activeOperator));
+
+      if (currentKey) {
+        const encrypted = await encryptWithOperatorPin(currentKey, newPin, activeOperator.id);
+        localStorage.setItem(`chronos_geminikey_${activeOperator.id}`, encrypted);
+      }
+
+      document.getElementById("settings-new-pin").value = "";
+      closeModal("settings-modal");
+      showToast("PIN updated & Gemini key re-encrypted.", "success");
+    }
+
+    // =========================================================================
+    // 5. BACKLOG CRUD, REAL-TIME TELEMETRY & FILTERING ENGINE
+    // =========================================================================
+    function handleQuickCreateBacklog(e) {
+      e.preventDefault();
+      if (!activeOperator) return;
+
+      const titleInput = document.getElementById("quick-add-title");
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      const category = document.getElementById("quick-add-category").value.trim() || "General";
+      const priority = document.getElementById("quick-add-priority").value;
+      const totalUnits = Math.max(1, parseInt(document.getElementById("quick-add-units").value, 10) || 1);
+
+      const vault = loadOperatorVault(activeOperator.id);
+      vault.items.unshift({
+        id: "bk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        title,
+        category,
+        priority,
+        totalUnits,
+        coveredUnits: 0,
+        completed: false,
+        deadline: "",
+        subtasks: [],
+        notes: "",
+        createdAt: Date.now()
+      });
+
+      persistOperatorVault(activeOperator.id, vault);
+      titleInput.value = "";
+      renderEntireWorkspace();
+      showToast("Backlog target added to vault.", "success");
+    }
+
+    function openBacklogEditorModal(itemId = null) {
+      if (!activeOperator) return;
+      const heading = document.getElementById("editor-modal-heading");
+      const idField = document.getElementById("editor-task-id");
+
+      if (itemId) {
+        const vault = loadOperatorVault(activeOperator.id);
+        const item = vault.items.find(x => x.id === itemId);
+        if (!item) return;
+        heading.textContent = "Edit Backlog Target";
+        idField.value = item.id;
+        document.getElementById("editor-title").value = item.title;
+        document.getElementById("editor-category").value = item.category;
+        document.getElementById("editor-priority").value = item.priority;
+        document.getElementById("editor-total-units").value = item.totalUnits;
+        document.getElementById("editor-covered-units").value = item.coveredUnits;
+        document.getElementById("editor-deadline").value = item.deadline || "";
+        document.getElementById("editor-subtasks").value = (item.subtasks || []).map(s => s.text).join("\n");
+        document.getElementById("editor-notes").value = item.notes || "";
+      } else {
+        heading.textContent = "Configure Detailed Backlog Target";
+        idField.value = "";
+        document.getElementById("editor-title").value = "";
+        document.getElementById("editor-category").value = "Physics";
+        document.getElementById("editor-priority").value = "HIGH";
+        document.getElementById("editor-total-units").value = 10;
+        document.getElementById("editor-covered-units").value = 0;
+        document.getElementById("editor-deadline").value = "";
+        document.getElementById("editor-subtasks").value = "";
+        document.getElementById("editor-notes").value = "";
+      }
+
+      openModal("backlog-editor-modal");
+    }
+
+    function handleSaveDetailedBacklog(e) {
+      e.preventDefault();
+      if (!activeOperator) return;
+
+      const id = document.getElementById("editor-task-id").value;
+      const title = document.getElementById("editor-title").value.trim();
+      const category = document.getElementById("editor-category").value.trim() || "General";
+      const priority = document.getElementById("editor-priority").value;
+      const totalUnits = Math.max(1, parseInt(document.getElementById("editor-total-units").value, 10) || 1);
+      const coveredUnits = Math.max(0, Math.min(totalUnits, parseInt(document.getElementById("editor-covered-units").value, 10) || 0));
+      const deadline = document.getElementById("editor-deadline").value;
+      const notes = document.getElementById("editor-notes").value.trim();
+
+      const rawSubtasks = document.getElementById("editor-subtasks").value
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+
+      const vault = loadOperatorVault(activeOperator.id);
+
+      if (id) {
+        const idx = vault.items.findIndex(x => x.id === id);
+        if (idx !== -1) {
+          const existingSubs = vault.items[idx].subtasks || [];
+          const mergedSubs = rawSubtasks.map(txt => {
+            const match = existingSubs.find(s => s.text === txt);
+            return { text: txt, done: match ? match.done : false };
+          });
+          vault.items[idx] = {
+            ...vault.items[idx],
+            title,
+            category,
+            priority,
+            totalUnits,
+            coveredUnits,
+            completed: coveredUnits >= totalUnits,
+            deadline,
+            subtasks: mergedSubs,
+            notes
+          };
+        }
+      } else {
+        vault.items.unshift({
+          id: "bk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          title,
+          category,
+          priority,
+          totalUnits,
+          coveredUnits,
+          completed: coveredUnits >= totalUnits,
+          deadline,
+          subtasks: rawSubtasks.map(txt => ({ text: txt, done: false })),
+          notes,
+          createdAt: Date.now()
+        });
+      }
+
+      persistOperatorVault(activeOperator.id, vault);
+      closeModal("backlog-editor-modal");
+      renderEntireWorkspace();
+      showToast(id ? "Backlog updated." : "Detailed backlog created.", "success");
+    }
+
+    function stepBacklogUnit(itemId, delta) {
+      if (!activeOperator) return;
+      const vault = loadOperatorVault(activeOperator.id);
+      const item = vault.items.find(x => x.id === itemId);
+      if (!item) return;
+
+      const next = Math.max(0, Math.min(item.totalUnits, (item.coveredUnits || 0) + delta));
+      item.coveredUnits = next;
+      item.completed = next >= item.totalUnits;
+
+      persistOperatorVault(activeOperator.id, vault);
+      renderEntireWorkspace();
+      if (item.completed && delta > 0) {
+        showToast(`Target Cleared: "${item.title}"!`, "success");
+      }
+    }
+
+    function handleBacklogPercentageSlider(itemId, sliderVal) {
+      if (!activeOperator) return;
+      const vault = loadOperatorVault(activeOperator.id);
+      const item = vault.items.find(x => x.id === itemId);
+      if (!item) return;
+
+      const pct = Math.max(0, Math.min(100, parseInt(sliderVal, 10) || 0));
+      item.coveredUnits = Math.round((pct / 100) * item.totalUnits);
+      item.completed = pct === 100;
+
+      persistOperatorVault(activeOperator.id, vault);
+      renderTelemetryPanel();
+      renderBacklogList();
+    }
+
+    function toggleBacklogCompletedState(itemId) {
+      if (!activeOperator) return;
+      const vault = loadOperatorVault(activeOperator.id);
+      const item = vault.items.find(x => x.id === itemId);
+      if (!item) return;
+
+      item.completed = !item.completed;
+      item.coveredUnits = item.completed ? item.totalUnits : 0;
+
+      persistOperatorVault(activeOperator.id, vault);
+      renderEntireWorkspace();
+      if (item.completed) {
+        showToast("Backlog crushed & moved to Cleared!", "success");
+      }
+    }
+
+    function toggleSubtaskCheck(itemId, subIndex) {
+      if (!activeOperator) return;
+      const vault = loadOperatorVault(activeOperator.id);
+      const item = vault.items.find(x => x.id === itemId);
+      if (!item || !item.subtasks || !item.subtasks[subIndex]) return;
+
+      item.subtasks[subIndex].done = !item.subtasks[subIndex].done;
+      persistOperatorVault(activeOperator.id, vault);
+      renderBacklogList();
+    }
+
+    function deleteBacklogItem(itemId) {
+      if (!activeOperator) return;
+      const vault = loadOperatorVault(activeOperator.id);
+      vault.items = vault.items.filter(x => x.id !== itemId);
+      persistOperatorVault(activeOperator.id, vault);
+      renderEntireWorkspace();
+      showToast("Backlog removed.", "info");
+    }
+
+    function setActiveTabView(tab) {
+      currentTabView = tab;
+      ["active", "completed", "all"].forEach(t => {
+        const btn = document.getElementById(`tab-view-${t}`);
+        if (t === tab) {
+          btn.className = "min-h-[38px] px-3.5 rounded-lg text-xs font-semibold bg-cyanApex/15 text-cyanApex border border-cyanApex/30 transition";
+        } else {
+          btn.className = "min-h-[38px] px-3.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+        }
+      });
+      renderBacklogList();
+    }
+
+    function selectCategoryFilter(cat) {
+      selectedCategoryFilter = cat;
+      renderCategoryPills();
+      renderBacklogList();
+    }
+
+    function renderEntireWorkspace() {
+      if (!activeOperator) return;
+      renderTelemetryPanel();
+      renderCategoryPills();
+      renderPomodoroTaskOptions();
+      renderBacklogList();
+    }
+
+    function renderTelemetryPanel() {
+      const vault = loadOperatorVault(activeOperator.id);
+      const items = vault.items;
+
+      const totalUnits = items.reduce((sum, it) => sum + (it.totalUnits || 1), 0);
+      const coveredUnits = items.reduce((sum, it) => sum + (it.completed ? (it.totalUnits || 1) : (it.coveredUnits || 0)), 0);
+      const remainingUnits = Math.max(0, totalUnits - coveredUnits);
+
+      const completedTasks = items.filter(it => it.completed).length;
+      const activeTasks = items.length - completedTasks;
+      const criticalActive = items.filter(it => !it.completed && it.priority === "CRITICAL").length;
+
+      const pct = totalUnits === 0 ? 0 : (coveredUnits / totalUnits) * 100;
+      const pctFormatted = pct.toFixed(1) + "%";
+
+      document.getElementById("stat-total-units").textContent = totalUnits;
+      document.getElementById("stat-total-tasks").textContent = `${items.length} tasks`;
+      document.getElementById("stat-covered-units").textContent = coveredUnits;
+      document.getElementById("stat-completed-tasks").textContent = `${completedTasks} cleared`;
+      document.getElementById("stat-remaining-units").textContent = remainingUnits;
+      document.getElementById("stat-critical-count").textContent = `${criticalActive} critical`;
+      document.getElementById("stat-focus-mins").textContent = vault.focusMinutes || 0;
+      document.getElementById("stat-streak-days").textContent = vault.streakDays || 1;
+
+      document.getElementById("telemetry-pct-big").textContent = pctFormatted;
+      document.getElementById("telemetry-linear-bar").style.width = `${pct}%`;
+
+      // SVG Circle Stroke Offset (Circumference = 2 * PI * 42 = 263.89)
+      const circumference = 263.89;
+      const offset = circumference - (pct / 100) * circumference;
+      const ring = document.getElementById("telemetry-ring");
+      ring.style.strokeDashoffset = offset.toFixed(2);
+      ring.style.stroke = pct >= 100 ? "#10B981" : "#00F0FF";
+
+      // Tab counts
+      document.getElementById("count-tab-active").textContent = activeTasks;
+      document.getElementById("count-tab-completed").textContent = completedTasks;
+      document.getElementById("count-tab-all").textContent = items.length;
+
+      // Dynamic Motivational Headline
+      const headline = document.getElementById("motivation-headline");
+      const subtext = document.getElementById("motivation-subtext");
+      if (items.length === 0) {
+        headline.textContent = `${activeOperator.name}, Load Your Targets & Execute.`;
+        subtext.textContent = "Add your pending chapters, lectures, or sprints below to begin tracking.";
+      } else if (pct >= 100) {
+        headline.textContent = `100% BACKLOG ELIMINATED — Unstoppable, ${activeOperator.name}!`;
+        subtext.textContent = "Zero pending backlog units remaining. Maintain your streak or load new targets.";
+      } else if (pct >= 70) {
+        headline.textContent = `Final Stretch (${pctFormatted}) — Finish Strong, ${activeOperator.name}.`;
+        subtext.textContent = `Only ${remainingUnits} backlog units left to wipe the slate clean.`;
+      } else if (pct >= 30) {
+        headline.textContent = `Momentum Engaged (${pctFormatted}) — Keep Pressing Forward.`;
+        subtext.textContent = `${coveredUnits} of ${totalUnits} units conquered. Stay locked in.`;
+      } else {
+        headline.textContent = `${remainingUnits} Units Pending — Execute One Block at a Time.`;
+        subtext.textContent = "Start a 25-minute Pomodoro sprint on your highest-priority target.";
+      }
+    }
+
+    function renderCategoryPills() {
+      const vault = loadOperatorVault(activeOperator.id);
+      const categories = ["ALL", ...new Set(vault.items.map(it => it.category).filter(Boolean))];
+      const container = document.getElementById("category-filter-pills");
+
+      if (!categories.includes(selectedCategoryFilter)) {
+        selectedCategoryFilter = "ALL";
+      }
+
+      container.innerHTML = categories.map(cat => {
+        const isActive = cat === selectedCategoryFilter;
+        return `
+          <button type="button" onclick="selectCategoryFilter('${escapeHtml(cat)}')"
+            class="min-h-[34px] px-3 rounded-full font-mono text-[11px] shrink-0 transition ${
+              isActive
+                ? "bg-cyanApex text-obsidian font-bold"
+                : "bg-panel hover:bg-card text-slate-400 border border-white/10"
+            }">
+            ${escapeHtml(cat.toUpperCase())}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderBacklogList() {
+      const vault = loadOperatorVault(activeOperator.id);
+      const searchQuery = document.getElementById("search-backlog-input").value.trim().toLowerCase();
+      const priorityFilter = document.getElementById("filter-priority-select").value;
+      const sortBy = document.getElementById("sort-backlog-select").value;
+
+      let filtered = vault.items.filter(item => {
+        if (currentTabView === "active" && item.completed) return false;
+        if (currentTabView === "completed" && !item.completed) return false;
+        if (selectedCategoryFilter !== "ALL" && item.category !== selectedCategoryFilter) return false;
+        if (priorityFilter !== "ALL" && item.priority !== priorityFilter) return false;
+        if (searchQuery) {
+          const hay = `${item.title} ${item.category} ${item.notes || ""}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      const priorityRank = { CRITICAL: 3, HIGH: 2, STANDARD: 1 };
+      filtered.sort((a, b) => {
+        if (sortBy === "priority") {
+          return (priorityRank[b.priority] || 0) - (priorityRank[a.priority] || 0);
+        }
+        if (sortBy === "progress") {
+          const pctA = a.totalUnits ? a.coveredUnits / a.totalUnits : 0;
+          const pctB = b.totalUnits ? b.coveredUnits / b.totalUnits : 0;
+          return pctB - pctA;
+        }
+        if (sortBy === "deadline") {
+          if (!a.deadline) return 1;
+          if (!b.deadline) return -1;
+          return a.deadline.localeCompare(b.deadline);
+        }
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      const grid = document.getElementById("backlog-cards-grid");
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-panel/70 border border-dashed border-white/15 rounded-2xl p-8 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-cyanApex/10 border border-cyanApex/25 text-cyanApex flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="layers" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-display font-bold text-base text-white">No Backlog Targets in This View</h3>
+            <p class="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+              Add a new topic using the quick-add bar above or switch filter tabs.
+            </p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const pct = item.totalUnits > 0 ? Math.round((item.coveredUnits / item.totalUnits) * 100) : 0;
+        const prioBadge = {
+          CRITICAL: "bg-crimsonApex/15 text-crimsonApex border-crimsonApex/35",
+          HIGH: "bg-amberApex/15 text-amberApex border-amberApex/35",
+          STANDARD: "bg-sky-500/15 text-sky-300 border-sky-500/30"
+        }[item.priority] || "bg-slate-700/30 text-slate-300 border-white/10";
+
+        const subtasksHtml = (item.subtasks && item.subtasks.length > 0)
+          ? `<div class="mt-3 pt-2.5 border-t border-white/10 space-y-1.5">
+              ${item.subtasks.map((st, idx) => `
+                <button type="button" onclick="toggleSubtaskCheck('${item.id}', ${idx})"
+                  class="w-full flex items-center gap-2 text-left text-xs py-1 px-1.5 rounded-lg hover:bg-white/5 transition">
+                  <span class="w-4 h-4 rounded flex items-center justify-center border ${st.done ? "bg-emeraldApex border-emeraldApex text-obsidian" : "border-slate-600"} shrink-0">
+                    ${st.done ? "✓" : ""}
+                  </span>
+                  <span class="${st.done ? "line-through text-slate-500" : "text-slate-300"}">${escapeHtml(st.text)}</span>
+                </button>
+              `).join("")}
+            </div>`
+          : "";
+
+        return `
+          <article class="bg-panel border ${item.completed ? "border-emeraldApex/35" : "border-white/10 hover:border-cyanApex/35"} rounded-2xl p-4 sm:p-5 flex flex-col justify-between transition shadow-lg">
+            <div>
+              <!-- Top Badges & Actions -->
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md bg-obsidian border border-white/10 font-mono text-[10px] text-cyanApex uppercase">
+                    ${escapeHtml(item.category)}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md border font-mono text-[10px] ${prioBadge}">
+                    ${escapeHtml(item.priority)}
+                  </span>
+                  ${item.deadline ? `
+                    <span class="px-2 py-0.5 rounded-md bg-obsidian border border-white/10 font-mono text-[10px] text-slate-400">
+                      DUE ${escapeHtml(item.deadline)}
+                    </span>` : ""}
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="openBacklogEditorModal('${item.id}')" title="Edit Target"
+                    class="w-8 h-8 rounded-lg bg-obsidian hover:bg-card text-slate-400 hover:text-white flex items-center justify-center transition">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="deleteBacklogItem('${item.id}')" title="Delete Target"
+                    class="w-8 h-8 rounded-lg bg-obsidian hover:bg-crimsonApex/20 text-slate-400 hover:text-crimsonApex flex items-center justify-center transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Title & Optional Notes -->
+              <h3 class="font-display font-bold text-base sm:text-lg mt-2.5 leading-snug ${item.completed ? "line-through text-slate-400" : "text-white"}">
+                ${escapeHtml(item.title)}
+              </h3>
+              ${item.notes ? `<p class="text-xs text-slate-400 mt-1 leading-relaxed">${escapeHtml(item.notes)}</p>` : ""}
+
+              ${subtasksHtml}
+            </div>
+
+            <!-- Real-Time Progress Controls -->
+            <div class="mt-4 pt-3 border-t border-white/10 space-y-3">
+              <div class="flex items-center justify-between text-xs font-mono">
+                <span class="text-slate-400">
+                  COVERED: <strong class="text-white">${item.coveredUnits}</strong> / ${item.totalUnits} UNITS
+                </span>
+                <span class="font-bold ${item.completed ? "text-emeraldApex" : "text-cyanApex"} tabular-nums">
+                  ${pct}%
+                </span>
+              </div>
+
+              <!-- Interactive Slider -->
+              <input type="range" min="0" max="100" value="${pct}"
+                oninput="handleBacklogPercentageSlider('${item.id}', this.value)"
+                aria-label="Progress percentage slider"
+                class="apex-slider" />
+
+              <!-- Stepper + Mark Completed Button -->
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="stepBacklogUnit('${item.id}', -1)"
+                    class="min-h-[38px] px-3 rounded-xl bg-obsidian hover:bg-card border border-white/10 font-mono text-xs font-bold text-slate-300 active:scale-95 transition">
+                    -1
+                  </button>
+                  <button type="button" onclick="stepBacklogUnit('${item.id}', 1)"
+                    class="min-h-[38px] px-3 rounded-xl bg-obsidian hover:bg-cyanApex/15 border border-cyanApex/30 font-mono text-xs font-bold text-cyanApex active:scale-95 transition">
+                    +1 UNIT
+                  </button>
+                </div>
+
+                <button type="button" onclick="toggleBacklogCompletedState('${item.id}')"
+                  class="min-h-[38px] px-3.5 rounded-xl font-display font-bold text-xs flex items-center gap-1.5 transition ${
+                    item.completed
+                      ? "bg-emeraldApex/15 border border-emeraldApex/35 text-emeraldApex hover:bg-emeraldApex/25"
+                      : "bg-emeraldApex hover:bg-emeraldApex/90 text-obsidian"
+                  }">
+                  <i data-lucide="${item.completed ? "rotate-ccw" : "check-circle-2"}" class="w-4 h-4"></i>
+                  <span>${item.completed ? "REOPEN" : "MARK COMPLETED"}</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. INTEGRATED POMODORO TACTICAL FOCUS TIMER + WEB AUDIO SYNTH CHIME
+    // =========================================================================
+    function togglePomodoroDrawer() {
+      const panel = document.getElementById("pomodoro-panel");
+      panel.classList.toggle("hidden");
+      renderPomodoroTaskOptions();
+    }
+
+    function renderPomodoroTaskOptions() {
+      if (!activeOperator) return;
+      const select = document.getElementById("pomo-linked-task");
+      const currentVal = select.value;
+      const vault = loadOperatorVault(activeOperator.id);
+      const activeItems = vault.items.filter(it => !it.completed);
+
+      select.innerHTML = `<option value="">General Deep Focus Session</option>` +
+        activeItems.map(it => `<option value="${it.id}">${escapeHtml(it.title)}</option>`).join("");
+
+      if (activeItems.some(it => it.id === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function setPomodoroPreset(minutes, label) {
+      if (isPomoRunning) togglePomodoroRun();
+      pomoTotalSeconds = minutes * 60;
+      pomoRemainingSeconds = pomoTotalSeconds;
+      pomoPhaseTitle = label;
+      document.getElementById("pomo-phase-badge").textContent = label;
+      updatePomodoroClockDisplay();
+    }
+
+    function updatePomodoroClockDisplay() {
+      const mins = Math.floor(pomoRemainingSeconds / 60);
+      const secs = pomoRemainingSeconds % 60;
+      const formatted = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      document.getElementById("pomo-main-display").textContent = formatted;
+      document.getElementById("header-pomo-clock").textContent = formatted;
+    }
+
+    function togglePomodoroRun() {
+      const btn = document.getElementById("pomo-start-btn");
+      if (isPomoRunning) {
+        clearInterval(pomoTimerHandle);
+        isPomoRunning = false;
+        btn.textContent = "RESUME";
+        return;
+      }
+
+      isPomoRunning = true;
+      btn.textContent = "PAUSE";
+      pomoTimerHandle = setInterval(() => {
+        if (pomoRemainingSeconds > 0) {
+          pomoRemainingSeconds--;
+          updatePomodoroClockDisplay();
+        } else {
+          clearInterval(pomoTimerHandle);
+          isPomoRunning = false;
+          btn.textContent = "START";
+          handlePomodoroCompleted();
+        }
+      }, 1000);
+    }
+
+    function resetPomodoroTimer() {
+      if (isPomoRunning) {
+        clearInterval(pomoTimerHandle);
+        isPomoRunning = false;
+      }
+      pomoRemainingSeconds = pomoTotalSeconds;
+      document.getElementById("pomo-start-btn").textContent = "START";
+      updatePomodoroClockDisplay();
+    }
+
+    function handlePomodoroCompleted() {
+      playSynthesizedCompletionChime();
+      const completedMins = Math.round(pomoTotalSeconds / 60);
+
+      if (activeOperator && completedMins >= 10) {
+        const vault = loadOperatorVault(activeOperator.id);
+        vault.focusMinutes = (vault.focusMinutes || 0) + completedMins;
+
+        const linkedId = document.getElementById("pomo-linked-task").value;
+        if (linkedId) {
+          const item = vault.items.find(x => x.id === linkedId);
+          if (item && !item.completed) {
+            item.coveredUnits = Math.min(item.totalUnits, (item.coveredUnits || 0) + 1);
+            item.completed = item.coveredUnits >= item.totalUnits;
+          }
+        }
+
+        persistOperatorVault(activeOperator.id, vault);
+        renderEntireWorkspace();
+        showToast(`Focus block complete! +${completedMins}m logged.`, "success");
+      } else {
+        showToast("Recovery timer finished. Back to execution!", "info");
+      }
+
+      pomoRemainingSeconds = pomoTotalSeconds;
+      updatePomodoroClockDisplay();
+    }
+
+    function playSynthesizedCompletionChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.14);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.14 + 0.5);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.14);
+          osc.stop(ctx.currentTime + i * 0.14 + 0.5);
+        });
+      } catch {}
+    }
+
+    // =========================================================================
+    // 7. ZERO-SERVER CROSS-DEVICE SYNC (MAGIC LINK #sync= & SYNC TOKEN)
+    // =========================================================================
+    function encodeBase64Url(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeBase64Url(b64Url) {
+      let b64 = b64Url.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function buildOperatorSyncToken() {
+      if (!activeOperator) return null;
+      const roster = getRoster();
+      const opMeta = roster[activeOperator.id];
+      const vault = loadOperatorVault(activeOperator.id);
+
+      // Personal Gemini API key is NEVER included in sync packets
+      const packet = {
+        v: 1,
+        id: activeOperator.id,
+        name: activeOperator.name,
+        pinHash: opMeta.pinHash,
+        vault
+      };
+      return encodeBase64Url(JSON.stringify(packet));
+    }
+
+    function openSyncModal() {
+      const exportBlock = document.getElementById("sync-export-block");
+      const jsonBlock = document.getElementById("sync-json-block");
+      if (activeOperator) {
+        exportBlock.classList.remove("hidden");
+        jsonBlock.classList.remove("hidden");
+      } else {
+        exportBlock.classList.add("hidden");
+        jsonBlock.classList.add("hidden");
+      }
+      openModal("sync-modal");
+    }
+
+    function copyToClipboardSafe(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+
+    function copyMagicSyncLink() {
+      const token = buildOperatorSyncToken();
+      if (!token) return;
+      const cleanBaseUrl = window.location.href.split("#")[0];
+      const link = `${cleanBaseUrl}#sync=${token}`;
+      copyToClipboardSafe(link);
+      showToast("Magic Sync Link copied! Open it on your laptop or phone.", "success");
+    }
+
+    function copyCompactSyncToken() {
+      const token = buildOperatorSyncToken();
+      if (!token) return;
+      copyToClipboardSafe(token);
+      showToast("Sync Token copied to clipboard.", "success");
+    }
+
+    function hydrateProfileFromSyncString(rawInput) {
+      try {
+        let token = rawInput.trim();
+        if (token.includes("#sync=")) {
+          token = token.split("#sync=")[1].split("&")[0];
+        }
+        const parsed = JSON.parse(decodeBase64Url(token));
+        if (!parsed || !parsed.id || !parsed.vault || !Array.isArray(parsed.vault.items)) {
+          throw new Error("Invalid sync payload");
+        }
+
+        const roster = getRoster();
+        if (!roster[parsed.id] && Object.keys(roster).length >= MAX_OPERATORS) {
+          showToast(`Device operator limit (${MAX_OPERATORS}) reached.`, "error");
+          return false;
+        }
+
+        roster[parsed.id] = {
+          id: parsed.id,
+          name: parsed.name || parsed.id,
+          pinHash: parsed.pinHash || null
+        };
+        saveRoster(roster);
+        localStorage.setItem(getVaultStorageKey(parsed.id), JSON.stringify(parsed.vault));
+
+        renderOperatorRoster();
+        if (activeOperator && activeOperator.id === parsed.id) {
+          renderEntireWorkspace();
+        } else {
+          document.getElementById("login-operator-input").value = parsed.name || parsed.id;
+          updatePinPromptForOperator(roster[parsed.id]);
+        }
+
+        showToast(`Synced ${parsed.name}'s vault! Enter your 4-digit PIN to unlock.`, "success");
+        return true;
+      } catch {
+        showToast("Invalid or corrupted Magic Sync Link / Token.", "error");
+        return false;
+      }
+    }
+
+    function handleImportSyncString() {
+      const raw = document.getElementById("sync-import-textarea").value;
+      if (!raw.trim()) {
+        showToast("Paste a Magic Sync Link or Token first.", "error");
+        return;
+      }
+      if (hydrateProfileFromSyncString(raw)) {
+        document.getElementById("sync-import-textarea").value = "";
+        closeModal("sync-modal");
+      }
+    }
+
+    function checkUrlForMagicSyncHash() {
+      const hash = window.location.hash;
+      if (hash && hash.startsWith("#sync=")) {
+        const token = hash.slice(6);
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        hydrateProfileFromSyncString(token);
+      }
+    }
+
+    function downloadJsonBackup() {
+      if (!activeOperator) return;
+      const vault = loadOperatorVault(activeOperator.id);
+      const blob = new Blob([JSON.stringify(vault, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `chronos_${activeOperator.id}_vault.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("JSON snapshot downloaded.", "success");
+    }
+
+    function handleRestoreJsonBackup(e) {
+      const file = e.target.files[0];
+      if (!file || !activeOperator) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.items)) throw new Error("Invalid schema");
+          persistOperatorVault(activeOperator.id, parsed);
+          renderEntireWorkspace();
+          closeModal("sync-modal");
+          showToast("Vault restored from JSON snapshot.", "success");
+        } catch {
+          showToast("Invalid vault JSON file.", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 8. HARDWARE-ENCRYPTED GEMINI AI TACTICAL ADVISOR (BYOK)
+    // =========================================================================
+    function openAiDrawer() {
+      const backdrop = document.getElementById("ai-drawer-backdrop");
+      backdrop.classList.remove("hidden");
+      backdrop.classList.add("flex");
+      refreshAiKeyStatusBadge();
+    }
+
+    function closeAiDrawer() {
+      const backdrop = document.getElementById("ai-drawer-backdrop");
+      backdrop.classList.add("hidden");
+      backdrop.classList.remove("flex");
+    }
+
+    function getGeminiVaultKeyName() {
+      return `chronos_geminikey_${activeOperator ? activeOperator.id : "anon"}`;
+    }
+
+    function refreshAiKeyStatusBadge() {
+      const badge = document.getElementById("ai-vault-badge");
+      const input = document.getElementById("ai-key-input");
+      const hasCipher = Boolean(localStorage.getItem(getGeminiVaultKeyName()));
+
+      input.value = "";
+      if (hasCipher) {
+        badge.textContent = "AES-256 LOCKED • ACTIVE";
+        badge.className = "font-mono text-[10px] text-emeraldApex";
+        input.placeholder = "•••••••••••••••••••••• (Encrypted)";
+      } else {
+        badge.textContent = "KEY NOT CONFIGURED";
+        badge.className = "font-mono text-[10px] text-amberApex";
+        input.placeholder = "Paste personal Gemini API key...";
+      }
+    }
+
+    async function handleSaveEncryptedGeminiKey() {
+      if (!activeOperator || !activeOperator.pin) {
+        showToast("Unlock your vault with your PIN first.", "error");
+        return;
+      }
+      const rawKey = document.getElementById("ai-key-input").value.trim();
+      if (rawKey.length < 15) {
+        showToast("Enter a valid Gemini API key.", "error");
+        return;
+      }
+
+      const cipher = await encryptWithOperatorPin(rawKey, activeOperator.pin, activeOperator.id);
+      localStorage.setItem(getGeminiVaultKeyName(), cipher);
+      refreshAiKeyStatusBadge();
+      showToast("Gemini API key encrypted with AES-256-GCM!", "success");
+    }
+
+    function handleWipeGeminiKey() {
+      if (!activeOperator) return;
+      localStorage.removeItem(getGeminiVaultKeyName());
+      refreshAiKeyStatusBadge();
+      showToast("Encrypted Gemini key wiped from device.", "info");
+    }
+
+    async function getDecryptedOperatorGeminiKey() {
+      if (!activeOperator || !activeOperator.pin) return null;
+      const cipher = localStorage.getItem(getGeminiVaultKeyName());
+      if (!cipher) return null;
+      return decryptWithOperatorPin(cipher, activeOperator.pin, activeOperator.id);
+    }
+
+    async function runAiBacklogStrategy(mode) {
+      if (!activeOperator) return;
+      const vault = loadOperatorVault(activeOperator.id);
+      const activeList = vault.items.filter(it => !it.completed);
+
+      const summary = activeList.length === 0
+        ? "All backlog items are currently completed!"
+        : activeList.map(it =>
+            `- [${it.priority}] ${it.title} (${it.category}): ${it.coveredUnits}/${it.totalUnits} units done${it.deadline ? `, due ${it.deadline}` : ""}`
+          ).join("\n");
+
+      const prompt = mode === "attack"
+        ? `You are an elite academic & execution strategist coaching ${activeOperator.name}. Here is ${activeOperator.name}'s active backlog:\n${summary}\n\nBuild a sharp, high-impact 3-block execution plan for today using 25/50-minute focus sprints. Keep it concise, motivating, and tactical.`
+        : `You are a no-nonsense high-performance coach talking to ${activeOperator.name}. Look at this backlog:\n${summary}\n\nGive a direct, high-energy reality check on what happens if they procrastinate vs. if they execute today, and pick the #1 target to crush in the next 30 minutes.`;
+
+      await executeGeminiRequest(prompt);
+    }
+
+    async function handleCustomAiPrompt(e) {
+      e.preventDefault();
+      const input = document.getElementById("ai-custom-prompt");
+      const question = input.value.trim();
+      if (!question || !activeOperator) return;
+
+      const vault = loadOperatorVault(activeOperator.id);
+      const context = vault.items.map(it =>
+        `${it.title} (${it.category}, ${it.priority}, ${it.coveredUnits}/${it.totalUnits})`
+      ).join("; ");
+
+      input.value = "";
+      await executeGeminiRequest(
+        `Operator: ${activeOperator.name}. Current Backlog: [${context || "Empty"}].\nUser Question: ${question}\nRespond concisely with actionable advice.`
+      );
+    }
+
+    async function executeGeminiRequest(promptText) {
+      const apiKey = await getDecryptedOperatorGeminiKey();
+      const outputBox = document.getElementById("ai-chat-output");
+      const sendBtn = document.getElementById("ai-send-btn");
+
+      if (!apiKey) {
+        showToast("Paste and lock your personal Gemini API key first!", "error");
+        return;
+      }
+
+      sendBtn.disabled = true;
+      outputBox.textContent = "⚡ Decrypting key in memory & analyzing backlog telemetry...";
+
+      const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+      let lastErr = null;
+
+      for (const model of models) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: promptText }] }]
+              })
+            }
+          );
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response returned.";
+          outputBox.textContent = text;
+          sendBtn.disabled = false;
+          return;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+
+      outputBox.textContent = `❌ Gemini Error: ${lastErr?.message || "Request failed"}\n\nVerify your personal API key is valid and has quota enabled.`;
+      sendBtn.disabled = false;
+    }
+
+    // =========================================================================
+    // 9. MODAL HELPERS, PWA MANIFEST & BOOTSTRAP
+    // =========================================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function openSettingsModal() {
+      openModal("settings-modal");
+    }
+
+    function setupEmbeddedPwaManifest() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#07080B"/><circle cx="256" cy="256" r="168" fill="none" stroke="#00F0FF" stroke-width="28"/><path d="M256 144v118l82 48" fill="none" stroke="#10B981" stroke-width="28" stroke-linecap="round"/></svg>`;
+      const iconDataUri = "data:image/svg+xml;base64," + btoa(svg);
+      const manifest = {
+        name: "CHRONOS // APEX Backlog OS",
+        short_name: "CHRONOS",
+        start_url: window.location.href.split("#")[0],
+        display: "standalone",
+        background_color: "#07080B",
+        theme_color: "#07080B",
+        icons: [
+          { src: iconDataUri, sizes: "192x192", type: "image/svg+xml" },
+          { src: iconDataUri, sizes: "512x512", type: "image/svg+xml" }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById("btn-trigger-pwa-install");
+      if (btn) btn.classList.remove("hidden");
+    });
+
+    async function triggerNativePwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === "accepted") {
+        showToast("Installing CHRONOS // APEX...", "success");
+      }
+      deferredInstallPrompt = null;
+      closeModal("settings-modal");
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[ch]));
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const palette = {
+        success: "bg-panel border-emeraldApex/45 text-emerald-300",
+        error: "bg-panel border-crimsonApex/45 text-rose-300",
+        info: "bg-panel border-cyanApex/45 text-cyan-200"
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold flex items-center justify-between gap-2 transition-all ${palette[type] || palette.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    // Boot Application
+    window.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      setupEmbeddedPwaManifest();
+      checkUrlForMagicSyncHash();
+      renderOperatorRoster();
+
+      // Restore active unlocked session across page reloads
+      const savedSession = localStorage.getItem(ACTIVE_SESSION_KEY);
+      if (savedSession) {
+        try {
+          const parsed = JSON.parse(savedSession);
+          const roster = getRoster();
+          if (parsed && parsed.id && roster[parsed.id]) {
+            enterWorkspace(parsed.id, roster[parsed.id].name, parsed.pin || null);
+          }
+        } catch {}
+      }
+    });
+  </script>
+</body>
+</html>
