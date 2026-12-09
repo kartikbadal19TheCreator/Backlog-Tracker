@@ -2448,4 +2448,150 @@
   <p style="margin: 0; font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; color: #64748b;">
     Created by <span style="color: #e2e8f0; font-weight: 600; letter-spacing: 0.25em;">Kartik Badal</span>
   </p>
-</footer></html>
+<!-- CHRONOS Backup & QR Sync Bar -->
+<div id="chronos-sync-bar" style="max-width: 760px; margin: 2.5rem auto 0; padding: 1rem 1.25rem; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; backdrop-filter: blur(10px);">
+  <div style="display: flex; align-items: center; gap: 0.5rem;">
+    <span style="width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 8px #38bdf8;"></span>
+    <span style="font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: #94a3b8; font-weight: 600;">Data Vault &amp; Sync</span>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+    <button type="button" onclick="chronosExportJSON()" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">
+      Export JSON
+    </button>
+
+    <label style="background: rgba(255, 255, 255, 0.05); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.12); padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">
+      Import JSON
+      <input type="file" accept=".json,application/json" onchange="chronosImportJSON(event)" style="display: none;" />
+    </label>
+
+    <button type="button" onclick="chronosOpenQR()" style="background: rgba(250, 204, 21, 0.12); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.3); padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">
+      QR Sync to Mobile
+    </button>
+  </div>
+</div>
+
+<!-- QR Sync Modal -->
+<div id="chronos-qr-modal" onclick="if(event.target===this)this.style.display='none'" style="display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85); z-index: 9999; align-items: center; justify-content: center; padding: 1rem; backdrop-filter: blur(6px);">
+  <div style="background: #0f172a; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px; max-width: 360px; width: 100%; padding: 1.5rem; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.6);">
+    <h3 style="margin: 0 0 0.4rem; font-size: 0.95rem; letter-spacing: 0.12em; text-transform: uppercase; color: #f8fafc;">Scan with Mobile Camera</h3>
+    <p id="chronos-qr-status" style="margin: 0 0 1rem; font-size: 0.78rem; color: #94a3b8; line-height: 1.4;">Opens your live app on mobile and imports all tasks automatically.</p>
+    <div id="chronos-qr-box" style="background: #ffffff; padding: 12px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; min-height: 220px; min-width: 220px;"></div>
+    <div style="margin-top: 1.1rem; display: flex; gap: 0.5rem; justify-content: center;">
+      <button type="button" onclick="chronosCopySyncLink()" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); padding: 0.45rem 0.9rem; border-radius: 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Copy Sync Link</button>
+      <button type="button" onclick="document.getElementById('chronos-qr-modal').style.display='none'" style="background: rgba(255, 255, 255, 0.08); color: #e2e8f0; border: none; padding: 0.45rem 0.9rem; border-radius: 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightweight QR Library + Backup/Sync Logic -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  function chronosGetAllData() {
+    const dump = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      dump[k] = localStorage.getItem(k);
+    }
+    return dump;
+  }
+
+  function chronosApplyData(dump) {
+    if (!dump || typeof dump !== 'object') return false;
+    Object.keys(dump).forEach(k => {
+      if (typeof dump[k] === 'string') localStorage.setItem(k, dump[k]);
+    });
+    return true;
+  }
+
+  function chronosExportJSON() {
+    const payload = {
+      app: 'CHRONOS',
+      exportedAt: new Date().toISOString(),
+      data: chronosGetAllData()
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `chronos-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function chronosImportJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        const dump = parsed.data ? parsed.data : parsed;
+        if (chronosApplyData(dump)) {
+          alert('Backup restored! Reloading app...');
+          location.reload();
+        }
+      } catch (err) {
+        alert('Invalid JSON backup file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function chronosBuildSyncURL() {
+    const json = JSON.stringify(chronosGetAllData());
+    const encoded = btoa(unescape(encodeURIComponent(json)));
+    return `${window.location.origin}${window.location.pathname}#sync=${encoded}`;
+  }
+
+  function chronosOpenQR() {
+    const modal = document.getElementById('chronos-qr-modal');
+    const box = document.getElementById('chronos-qr-box');
+    const status = document.getElementById('chronos-qr-status');
+    const syncURL = chronosBuildSyncURL();
+
+    box.innerHTML = '';
+    modal.style.display = 'flex';
+
+    if (syncURL.length > 2600) {
+      status.innerHTML = '<span style="color:#f87171;">Too much data for a single QR code.</span> Use <b>Export JSON</b> or <b>Copy Sync Link</b> instead.';
+      box.innerHTML = '<span style="color:#0f172a;font-size:0.8rem;padding:1rem;">Data exceeds QR limit</span>';
+      return;
+    }
+
+    status.textContent = 'Scan with your phone camera to open CHRONOS and auto-import your latest data.';
+    new QRCode(box, {
+      text: syncURL,
+      width: 210,
+      height: 210,
+      colorDark: '#020617',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.L
+    });
+  }
+
+  function chronosCopySyncLink() {
+    navigator.clipboard.writeText(chronosBuildSyncURL()).then(() => {
+      alert('Sync link copied! Send it to your phone (e.g., WhatsApp/Telegram) and open it.');
+    });
+  }
+
+  // Auto-import when opened via QR Code or Sync Link
+  (function chronosCheckIncomingSync() {
+    const hash = window.location.hash;
+    if (hash && hash.startsWith('#sync=')) {
+      try {
+        const encoded = hash.slice(6);
+        const json = decodeURIComponent(escape(atob(encoded)));
+        const dump = JSON.parse(json);
+        if (chronosApplyData(dump)) {
+          history.replaceState(null, '', window.location.pathname);
+          alert('Laptop data synced to this device!');
+          location.reload();
+        }
+      } catch (e) {
+        console.error('Sync failed:', e);
+      }
+    }
+  })();
+</script></footer></html>
